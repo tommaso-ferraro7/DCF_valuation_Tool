@@ -42,18 +42,16 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf (push su origin dopo questo commit). Ultimo commit di codice: 895dc46.
-- Chiusi: punti 1–7, 11, 13. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
-- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 6 avvisi react-refresh), npm test ✅ (18 test su dcf.ts).
+- Branch: miglioramenti-dcf (push su origin dopo questo commit). Ultimo commit di codice: 7c47f58.
+- Chiusi: punti 1–7, 11, 12, 13, 15. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
+- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (18 test su dcf.ts).
 - Prossimo: punto 8 (README).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
-12. Fissare lucide-react a una versione (oggi "latest").
 14. Valutare le vulnerabilità di npm audit. Priorità: prima jspdf + jspdf-autotable (unico rischio nel browser); react-router, vite e vitest rimandati.
-15. Rimuovere le dipendenze non usate (zod e le altre del template: verificare con una ricerca degli import in src/).
 
 ## Architettura, comandi e gotchas
 
@@ -75,7 +73,7 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 ```
 
 - **Type-checking gotcha:** root `tsconfig.json` has `"files": []` with project references, so a plain `tsc` checks nothing; always pass `-p tsconfig.app.json` for `src/` and `-p tsconfig.node.json` for `vite.config.ts` / `vitest.config.ts` (both run in `npm run build`). TS is non-strict (`strict: false`, `noImplicitAny: false`).
-- ESLint 9 flat config (`eslint.config.js`), lints every `.ts/.tsx` including `supabase/functions/`. `npm run lint` passes with 0 errors; 6 `react-refresh/only-export-components` warnings in shadcn `ui/` files are left as is.
+- ESLint 9 flat config (`eslint.config.js`), lints every `.ts/.tsx` including `supabase/functions/`. `npm run lint` passes with 0 errors; 3 `react-refresh/only-export-components` warnings (`ui/badge`, `ui/button`, `ui/sonner`) are left as is.
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Unit tests for the DCF engine are in `src/lib/dcf.test.ts` (expected values computed independently, with the calculation in comments).
 - npm is the only package manager (`package-lock.json`); bun lockfiles were removed.
 - `.env` is not tracked: copy `.env.example` to `.env` and fill in the values locally. On Vercel, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set for Production and Preview (verified 2026-12-02).
@@ -108,6 +106,6 @@ Supabase client config comes from `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHAB
 
 **Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`.
 
-**UI:** `src/components/ui/*` are shadcn-generated primitives (config in `components.json`). Prefer adding new ones via shadcn over hand-editing them. A few (`slider`, `toggle`, `toggle-group`) import Radix packages that aren't installed. Theme colors are HSL CSS variables in `src/index.css` (including custom `--success`), and dark mode is class-based (`.dark` on `<html>`, toggled by `Index`). `font-mono-fin` is a custom utility class used for numeric displays.
+**UI:** `src/components/ui/*` are shadcn-generated primitives (config in `components.json`). Only the components the app actually uses are kept (unused ones and their packages were removed); add new ones via shadcn rather than hand-writing them. Theme colors are HSL CSS variables in `src/index.css` (including custom `--success`), and dark mode is class-based (`.dark` on `<html>`, toggled by `Index`). `font-mono-fin` is a custom utility class used for numeric displays.
 
 Code comments are a mix of English and Italian.
