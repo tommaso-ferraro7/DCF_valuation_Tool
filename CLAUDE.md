@@ -48,7 +48,6 @@
 - Prossimo: punti 5 (script test) e 6 (.env fuori da git).
 
 ## IN SOSPESO (uno alla volta)
-6. .env fuori da git (.gitignore + .env.example).
 7. Test su dcf.ts (WACC, DCF, valore terminale, sensibilità, casi limite: TGR ≥ WACC, azioni = 0).
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
@@ -80,6 +79,7 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 - ESLint 9 flat config (`eslint.config.js`), lints every `.ts/.tsx` including `supabase/functions/`. `npm run lint` currently reports 3 errors (`no-empty-object-type` in `ui/command.tsx` and `ui/textarea.tsx`, `no-require-imports` in `tailwind.config.ts`) and 6 `react-refresh/only-export-components` warnings in shadcn `ui/` files.
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Only a placeholder test exists so far.
 - npm is the only package manager (`package-lock.json`); bun lockfiles were removed.
+- `.env` is not tracked: copy `.env.example` to `.env` and fill in the values locally. On Vercel, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set for Production and Preview (verified 2026-12-02).
 - Path alias `@/` → `src/`.
 
 ### Architecture

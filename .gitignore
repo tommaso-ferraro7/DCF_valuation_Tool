@@ -25,3 +25,8 @@ dist-ssr
 
 # Supabase CLI temp files
 supabase/.temp/
+
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
