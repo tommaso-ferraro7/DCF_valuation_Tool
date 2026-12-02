@@ -1,0 +1,113 @@
+# DCF Valuation Suite — istruzioni per Claude Code
+
+## Scopo del progetto
+- Progetto da portfolio, linkato nel CV: deve essere corretto, testato, documentato e ordinato. Non è un prodotto per altri utenti.
+- Priorità, in quest'ordine: 1) correttezza e test, 2) repo pulito e README, 3) una funzione di punta: modulo FCFF (flusso di cassa dal conto economico).
+- Fuori scopo finché non lo chiedo: nuovi utenti o login, pagamenti, nuove fonti di dati, redesign grafico.
+
+## Come lavorare con me
+- Rispondi in ITALIANO, semplice, un passo alla volta. Codice, commenti, nomi di file e messaggi di commit in inglese.
+- Spiega ogni comando in una riga.
+- Prima di modificare file: dimmi QUALI file cambi e perché, e aspetta il mio OK. Un "OK" vale solo per il passo appena discusso.
+- Comandi di sola lettura (cat, ls, git status, git --no-pager diff, test, tsc, lint) puoi lanciarli senza chiedere.
+- Non cambiare oltre quanto chiedo: se vedi un miglioramento, dimmelo in una riga e chiedi.
+- Leggi il codice prima di modificarlo. Diagnostica con output veri, non indovinare.
+- Se qualcosa è incerto o non provato, dillo chiaramente.
+- Avvisami quando la conversazione sta diventando lunga.
+
+## Regole sulla finanza (importante)
+- Non cambiare le formule in src/lib/dcf.ts senza chiedermelo prima.
+- Ogni formula nuova o modificata ha un test con valori calcolati a mano, con il calcolo scritto nel commento. Riferimento: WACC di default = 0.7 × 8.55 + 0.3 × 2.625 = 6.7725%.
+- Convenzioni da non cambiare in silenzio: sconto mid-year (t = anno − 0.5), valore terminale Gordon Growth scontato con lo stesso esponente, matrice WACC × TGR 5×5.
+- Dati di test: solo numeri inventati e dichiarati tali, oppure bilanci pubblici (report annuali). MAI dati dalle slide del corso (Bloomberg, "uso aziendale").
+
+## Verifica dopo ogni modifica
+- npx tsc --noEmit -p tsconfig.app.json
+- npm run build
+- npm run lint
+- npx vitest run
+- Riporta l'esito di tutti e quattro. Se uno fallisce, dimmelo prima di andare avanti.
+
+## Sicurezza
+- NON leggere, stampare o citare il contenuto di .env. Se un comando stamperebbe variabili d'ambiente (env, printenv), non lanciarlo.
+- Lavora solo sul branch miglioramenti-dcf, mai direttamente su main. Un commit per ogni correzione.
+- Commit e push solo col mio OK. Prima di ogni commit: git status e controlla che non ci siano .env, node_modules, dist.
+- Merge su main solo con git merge --ff-only e solo col mio OK. Se Vercel è collegato al repo, un push su main aggiorna il sito linkato nel CV: verifica prima come è configurato.
+- Non installare né rimuovere dipendenze senza dirmelo.
+- L'edge function fetch-live-data usa endpoint non ufficiali di Yahoo: non aggiungere altre fonti di dati senza il mio OK.
+
+## Scorciatoie
+- "controllo!" -> lancia i 4 comandi di verifica e riassumi in 3 righe.
+- "passo!" -> aggiorna la sezione STATO (mostrami prima la modifica).
+- "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
+
+## STATO (aggiornare con "passo!", massimo 6 righe)
+- Branch: miglioramenti-dcf. Ultimo punto fatto: nessuno.
+- Type-check: non attivo nel build (vedi IN SOSPESO 3).
+
+## IN SOSPESO (uno alla volta)
+1. Aggiungere SHARES_MIN e PRICE_MIN a VALIDATION; proteggere calculateDCF dalla divisione per zero.
+2. Pacchetti Radix mancanti (slider, toggle, toggle-group): installare o togliere i componenti inutilizzati.
+3. Script build con type-check reale.
+4. Lint: devDependencies mancanti per la config ESLint.
+5. Script "test": "vitest run".
+6. .env fuori da git (.gitignore + .env.example).
+7. Test su dcf.ts (WACC, DCF, valore terminale, sensibilità, casi limite: TGR ≥ WACC, azioni = 0).
+8. README completo (cosa fa, formule, screenshot, come avviarlo).
+9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
+
+## Architettura, comandi e gotchas
+
+### Project
+
+Single-page DCF (Discounted Cash Flow) valuation tool: React 18 + Vite + TypeScript + Tailwind + shadcn/ui, deployed on Vercel (SPA rewrite in `vercel.json`). Optional live market data comes from a Supabase Edge Function that scrapes Yahoo Finance. Node version is pinned in `.nvmrc` (20).
+
+### Commands
+
+```bash
+npm run dev            # Vite dev server on http://localhost:8080
+npm run build          # "tsc && vite build" — see type-checking note below
+npm run preview
+npm run lint           # eslint . (see note below)
+npx vitest run                              # all tests (no "test" script in package.json)
+npx vitest run src/path/to/file.test.ts     # single file
+npx vitest run -t "test name"               # single test by name
+npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
+```
+
+- **Type-checking gotcha:** root `tsconfig.json` has `"files": []` with project references, so the plain `tsc` in `npm run build` checks nothing. Use `-p tsconfig.app.json` to actually type-check. TS is non-strict (`strict: false`, `noImplicitAny: false`).
+- `eslint.config.js` imports `@eslint/js`, `typescript-eslint`, `globals`, and the react-hooks/react-refresh plugins, but these are not in `devDependencies`; `npm run lint` fails until they are installed.
+- Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Only a placeholder test exists so far.
+- Both `bun.lock(b)` and `package-lock.json` exist; npm is what's currently used locally.
+- Path alias `@/` → `src/`.
+
+### Architecture
+
+**State lives in `src/pages/Index.tsx`.** It owns `inputs: DCFInputs`, `scenarios`, `lang`, `theme`, `liveMode` and the active section. Each is persisted to `localStorage` under the keys in `STORAGE` (`src/lib/constants.ts`). The DCF result is derived with `useMemo(calculateDCF(inputs))` and passed down. There is no router-level navigation between sections: `Sidebar` switches `active`, and `Index` conditionally renders `InputSection` / `ResultsSection` / `ChartsSection` / `ScenariosSection`. All of them receive `lang` as a prop.
+
+**Calculation engine: `src/lib/dcf.ts`.** It is pure and has no React.
+- `calculateDCF` uses a fixed 5-year explicit forecast (FCF compounding at `fcfGrowthRate`) plus a Gordon-growth terminal value. Mid-year convention shifts discount exponents by 0.5, including the TV exponent. It returns `null` when `terminalGrowthRate >= wacc`, so callers must handle a null result.
+- Units: monetary amounts (`baseFCF`, `netDebt`) are in **millions**, `sharesOutstanding` is in **millions**, and every rate is a **percent number** (9 means 9%) that is divided by 100 internally.
+- The verdict threshold is ±5% upside.
+- `calculateWACC` is CAPM-based. When `useWaccDecomposition` is on, `InputSection` has an effect that writes the computed WACC back into `inputs.wacc`, so `wacc` is always the single source used by `calculateDCF`.
+- `generateSensitivityGrid` produces a 5×5 grid (WACC ±1% by TGR ±0.5%) by re-running `calculateDCF`.
+
+**Validation** sits in `InputSection` (`blockingError` and soft `warnings`), using thresholds from `VALIDATION` in `constants.ts`. `blockingError` currently references `VALIDATION.SHARES_MIN` and `VALIDATION.PRICE_MIN`, which are not defined in `constants.ts`. Those comparisons evaluate against `undefined`, and the code fails the real type-check.
+
+**i18n: `src/lib/i18n.ts`.** It is a hand-rolled dictionary, not a library. There are three languages (`en`, `de`, `it`), each a flat `Dict`, with a parallel `TOOLTIPS` map of `{title, description, formula?, typical?}` used by `HelpHint`. Look strings up with `t(lang, key)`; a missing key falls back to the key itself. **Any new UI string must be added to all three dictionaries** (and to all three tooltip maps if it has a tooltip).
+
+**Live data flow:**
+1. `InputSection` calls `supabase.functions.invoke("fetch-live-data", { body: { ticker } })`.
+2. The Deno edge function `supabase/functions/fetch-live-data/index.ts` does Yahoo's cookie + crumb handshake (fc.yahoo.com, then getcrumb, then quoteSummary). It returns snake_case fields with values in millions (`free_cash_flow`, `net_debt`, `shares_outstanding`, `beta`, `currency`, `industry`, etc.).
+3. The client merges those fields into `inputs`, and `mapYahooIndustry` (`src/lib/industryMapper.ts`) buckets Yahoo's industry string into `INDUSTRY_KEYS` by keyword match. Rule order matters; the fallback is "Industrials".
+4. JWT verification is disabled for this function in `supabase/config.toml`.
+
+Supabase client config comes from `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env`. `src/integrations/supabase/types.ts` is the generated DB types file.
+
+**Currency:** `inputs.currency` (set by live fetch) drives symbols through `src/lib/formatters.ts` (`formatCurrency`, `formatMillions`, ...). Some i18n labels still hardcode "€".
+
+**Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`.
+
+**UI:** `src/components/ui/*` are shadcn-generated primitives (config in `components.json`). Prefer adding new ones via shadcn over hand-editing them. A few (`slider`, `toggle`, `toggle-group`) import Radix packages that aren't installed. Theme colors are HSL CSS variables in `src/index.css` (including custom `--success`), and dark mode is class-based (`.dark` on `<html>`, toggled by `Index`). `font-mono-fin` is a custom utility class used for numeric displays.
+
+Code comments are a mix of English and Italian.
