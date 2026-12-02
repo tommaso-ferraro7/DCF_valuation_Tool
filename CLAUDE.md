@@ -56,6 +56,7 @@
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
+11. Type-check dei file di config: @types/node + vitest.config.ts in tsconfig.node.json.
 
 ## Architettura, comandi e gotchas
 
@@ -67,7 +68,7 @@ Single-page DCF (Discounted Cash Flow) valuation tool: React 18 + Vite + TypeScr
 
 ```bash
 npm run dev            # Vite dev server on http://localhost:8080
-npm run build          # "tsc && vite build" — see type-checking note below
+npm run build          # type-check of src/ (tsconfig.app.json), then vite build
 npm run preview
 npm run lint           # eslint . (see note below)
 npx vitest run                              # all tests (no "test" script in package.json)
@@ -76,7 +77,7 @@ npx vitest run -t "test name"               # single test by name
 npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 ```
 
-- **Type-checking gotcha:** root `tsconfig.json` has `"files": []` with project references, so the plain `tsc` in `npm run build` checks nothing. Use `-p tsconfig.app.json` to actually type-check. TS is non-strict (`strict: false`, `noImplicitAny: false`).
+- **Type-checking gotcha:** root `tsconfig.json` has `"files": []` with project references, so a plain `tsc` checks nothing; always pass `-p tsconfig.app.json` (as `npm run build` does). `tsconfig.node.json` (config files) is not checked yet: it needs `@types/node`. TS is non-strict (`strict: false`, `noImplicitAny: false`).
 - `eslint.config.js` imports `@eslint/js`, `typescript-eslint`, `globals`, and the react-hooks/react-refresh plugins, but these are not in `devDependencies`; `npm run lint` fails until they are installed.
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Only a placeholder test exists so far.
 - Both `bun.lock(b)` and `package-lock.json` exist; npm is what's currently used locally.
