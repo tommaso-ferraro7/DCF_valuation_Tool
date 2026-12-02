@@ -55,6 +55,7 @@
 7. Test su dcf.ts (WACC, DCF, valore terminale, sensibilità, casi limite: TGR ≥ WACC, azioni = 0).
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
+10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 
 ## Architettura, comandi e gotchas
 
