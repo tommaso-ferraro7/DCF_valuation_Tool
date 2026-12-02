@@ -42,10 +42,10 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf (nessun push). Ultimo commit: b8a0112.
-- Chiusi: punti 1, 2, 3 di IN SOSPESO.
-- Verifiche: tsc ✅, build ✅ (type-check attivo), vitest ✅ (solo test di esempio), lint ❌ (eslint non installato, punto 4).
-- Prossimo: punto 4 (lint).
+- Branch: miglioramenti-dcf (nessun push). Ultimo commit: 697f6cd.
+- Chiusi: punti 1, 2, 3, 4, 11, 13. Solo npm (bun tolto). Node 24, come Vercel.
+- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 6 avvisi react-refresh), vitest ✅ (solo test di esempio).
+- Prossimo: punti 5 (script test) e 6 (.env fuori da git).
 
 ## IN SOSPESO (uno alla volta)
 5. Script "test": "vitest run".
@@ -55,13 +55,14 @@
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 12. Fissare lucide-react a una versione (oggi "latest").
-13. Allineare la versione di Node: .nvmrc dice 20, in locale uso 24; controllare anche la versione impostata su Vercel.
+14. Valutare le vulnerabilità di npm audit. Priorità: prima jspdf + jspdf-autotable (unico rischio nel browser); react-router, vite e vitest rimandati.
+15. Rimuovere le dipendenze non usate (zod e le altre del template: verificare con una ricerca degli import in src/).
 
 ## Architettura, comandi e gotchas
 
 ### Project
 
-Single-page DCF (Discounted Cash Flow) valuation tool: React 18 + Vite + TypeScript + Tailwind + shadcn/ui, deployed on Vercel (SPA rewrite in `vercel.json`). Optional live market data comes from a Supabase Edge Function that scrapes Yahoo Finance. Node version is pinned in `.nvmrc` (20).
+Single-page DCF (Discounted Cash Flow) valuation tool: React 18 + Vite + TypeScript + Tailwind + shadcn/ui, deployed on Vercel (SPA rewrite in `vercel.json`). Optional live market data comes from a Supabase Edge Function that scrapes Yahoo Finance. Node version is pinned in `.nvmrc` (24, same as Vercel).
 
 ### Commands
 
