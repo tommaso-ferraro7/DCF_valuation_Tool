@@ -42,13 +42,12 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf. Ultimo punto fatto: nessuno.
-- Type-check: non attivo nel build (vedi IN SOSPESO 3).
+- Branch: miglioramenti-dcf (nessun push). Ultimo commit: b8a0112.
+- Chiusi: punti 1, 2, 3 di IN SOSPESO.
+- Verifiche: tsc ✅, build ✅ (type-check attivo), vitest ✅ (solo test di esempio), lint ❌ (eslint non installato, punto 4).
+- Prossimo: punto 4 (lint).
 
 ## IN SOSPESO (uno alla volta)
-1. Aggiungere SHARES_MIN e PRICE_MIN a VALIDATION; proteggere calculateDCF dalla divisione per zero.
-2. Pacchetti Radix mancanti (slider, toggle, toggle-group): installare o togliere i componenti inutilizzati.
-3. Script build con type-check reale.
 4. Lint: devDependencies mancanti per la config ESLint.
 5. Script "test": "vitest run".
 6. .env fuori da git (.gitignore + .env.example).
