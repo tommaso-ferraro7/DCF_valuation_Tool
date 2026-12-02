@@ -45,4 +45,6 @@ export const VALIDATION = {
   GROWTH_HIGH: 15,
   TGR_HIGH: 3,
   FCF_HIGH: 100000,
+  SHARES_MIN: 0,
+  PRICE_MIN: 0,
 };

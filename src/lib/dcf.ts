@@ -60,6 +60,8 @@ export interface DCFResult {
 
 export const calculateDCF = (i: DCFInputs): DCFResult | null => {
   if (i.terminalGrowthRate >= i.wacc) return null;
+  // Guard against division by zero / invalid inputs (also catches NaN)
+  if (!(i.sharesOutstanding > 0) || !(i.currentPrice > 0)) return null;
   const t = i.useMidYear ? 0.5 : 0;
   const wacc = i.wacc / 100;
   const g = i.fcfGrowthRate / 100;
