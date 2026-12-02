@@ -25,7 +25,7 @@
 - npx tsc --noEmit -p tsconfig.app.json
 - npm run build
 - npm run lint
-- npx vitest run
+- npm test
 - Riporta l'esito di tutti e quattro. Se uno fallisce, dimmelo prima di andare avanti.
 
 ## Sicurezza
@@ -48,7 +48,6 @@
 - Prossimo: punti 5 (script test) e 6 (.env fuori da git).
 
 ## IN SOSPESO (uno alla volta)
-5. Script "test": "vitest run".
 6. .env fuori da git (.gitignore + .env.example).
 7. Test su dcf.ts (WACC, DCF, valore terminale, sensibilità, casi limite: TGR ≥ WACC, azioni = 0).
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
@@ -71,9 +70,9 @@ npm run dev            # Vite dev server on http://localhost:8080
 npm run build          # type-check src/ (tsconfig.app.json) and config files (tsconfig.node.json), then vite build
 npm run preview
 npm run lint           # eslint . (see note below)
-npx vitest run                              # all tests (no "test" script in package.json)
-npx vitest run src/path/to/file.test.ts     # single file
-npx vitest run -t "test name"               # single test by name
+npm test                                    # all tests (vitest run)
+npm test -- src/path/to/file.test.ts        # single file
+npm test -- -t "test name"                  # single test by name
 npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 ```
 
