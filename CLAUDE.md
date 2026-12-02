@@ -42,10 +42,10 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf (nessun push). Ultimo commit: 697f6cd.
-- Chiusi: punti 1, 2, 3, 4, 11, 13. Solo npm (bun tolto). Node 24, come Vercel.
-- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 6 avvisi react-refresh), vitest ✅ (solo test di esempio).
-- Prossimo: punti 5 (script test) e 6 (.env fuori da git).
+- Branch: miglioramenti-dcf (nessun push). Ultimo commit: 3276d74.
+- Chiusi: punti 1–6, 11, 13. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
+- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 6 avvisi react-refresh), npm test ✅ (solo test di esempio).
+- Prossimo: punto 7 (test su dcf.ts).
 
 ## IN SOSPESO (uno alla volta)
 7. Test su dcf.ts (WACC, DCF, valore terminale, sensibilità, casi limite: TGR ≥ WACC, azioni = 0).
@@ -76,7 +76,7 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 ```
 
 - **Type-checking gotcha:** root `tsconfig.json` has `"files": []` with project references, so a plain `tsc` checks nothing; always pass `-p tsconfig.app.json` for `src/` and `-p tsconfig.node.json` for `vite.config.ts` / `vitest.config.ts` (both run in `npm run build`). TS is non-strict (`strict: false`, `noImplicitAny: false`).
-- ESLint 9 flat config (`eslint.config.js`), lints every `.ts/.tsx` including `supabase/functions/`. `npm run lint` currently reports 3 errors (`no-empty-object-type` in `ui/command.tsx` and `ui/textarea.tsx`, `no-require-imports` in `tailwind.config.ts`) and 6 `react-refresh/only-export-components` warnings in shadcn `ui/` files.
+- ESLint 9 flat config (`eslint.config.js`), lints every `.ts/.tsx` including `supabase/functions/`. `npm run lint` passes with 0 errors; 6 `react-refresh/only-export-components` warnings in shadcn `ui/` files are left as is.
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Only a placeholder test exists so far.
 - npm is the only package manager (`package-lock.json`); bun lockfiles were removed.
 - `.env` is not tracked: copy `.env.example` to `.env` and fill in the values locally. On Vercel, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set for Production and Preview (verified 2026-12-02).
