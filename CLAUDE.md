@@ -90,16 +90,18 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 
 ### Architecture
 
-**State lives in `src/pages/Index.tsx`.** It owns `inputs: DCFInputs`, `scenarios`, `lang`, `theme`, `liveMode` and the active section. Each is persisted to `localStorage` under the keys in `STORAGE` (`src/lib/constants.ts`). The DCF result is derived with `useMemo(calculateDCF(inputs))` and passed down. There is no router-level navigation between sections: `Sidebar` switches `active`, and `Index` conditionally renders `InputSection` / `ResultsSection` / `ChartsSection` / `ScenariosSection`. All of them receive `lang` as a prop.
+**State lives in `src/pages/Index.tsx`.** It owns `inputs: DCFInputs`, `scenarios`, `lang`, `theme`, `liveMode` and the active section. Each is persisted to `localStorage` under the keys in `STORAGE` (`src/lib/constants.ts`). Saved inputs and scenario inputs go through `withDefaults` (`src/lib/inputs.ts`) on load, so data saved before a field existed gets the default (missing `valuationMode` = simple). The DCF result is derived with `useMemo(calculateDCF(inputs))` and passed down. There is no router-level navigation between sections: `Sidebar` switches `active`, and `Index` conditionally renders `InputSection` / `ResultsSection` / `ChartsSection` / `ScenariosSection`. All of them receive `lang` as a prop.
 
 **Calculation engine: `src/lib/dcf.ts`.** It is pure and has no React.
-- `calculateDCF` uses a fixed 5-year explicit forecast (FCF compounding at `fcfGrowthRate`) plus a Gordon-growth terminal value. Mid-year convention shifts discount exponents by 0.5, including the TV exponent. It returns `null` when `terminalGrowthRate >= wacc`, so callers must handle a null result.
+- `calculateDCF` uses a fixed 5-year explicit forecast plus a Gordon-growth terminal value on the year-5 flow. Mid-year convention shifts discount exponents by 0.5, including the TV exponent. It returns `null` when `terminalGrowthRate >= wacc`, shares or price are not > 0, or (FCFF mode) `baseRevenue` is not > 0, so callers must handle a null result. `blockingErrorKey` (`src/lib/noResult.ts`) mirrors these checks and gives the message key.
+- Two valuation modes (`inputs.valuationMode`); only the 5 cash flows depend on it (`projectCashFlows`), discounting / TV / EV / verdict are shared code. `"simple"` (default): `baseFCF` compounding at `fcfGrowthRate`. `"fcff"`: `projectOperating` builds revenue (growth linear from `revenueGrowthStart` in Y1 to `revenueGrowthEnd` in Y5, `linearPath`), EBIT (margin linear the same way), FCFF = NOPAT + D&A − capex − ΔNWC, with D&A, capex and NWC as % of revenue and ΔNWC = NWC% × (revenue_t − revenue_t−1). Tax uses `taxRate` (same as the WACC) only on positive EBIT, no loss carry-forward (declared simplification). The result carries `operating` rows (FCFF only), `tvShareOfEV` (PV of TV / EV in %, null when EV <= 0) and `impliedTvMultiple` (TV / EBITDA Y5, FCFF only, null when EBITDA <= 0).
+- Verdict `NOT_MEANINGFUL`: simple mode with `baseFCF <= 0`, FCFF mode with FCFF of year 5 <= 0.
 - Units: monetary amounts (`baseFCF`, `netDebt`) are in **millions**, `sharesOutstanding` is in **millions**, and every rate is a **percent number** (9 means 9%) that is divided by 100 internally.
 - The verdict threshold is ±5% upside.
 - `calculateWACC` is CAPM-based. When `useWaccDecomposition` is on, `InputSection` has an effect that writes the computed WACC back into `inputs.wacc`, so `wacc` is always the single source used by `calculateDCF`.
 - `generateSensitivityGrid` produces a 5×5 grid (WACC ±1% by TGR ±0.5%) by re-running `calculateDCF`.
 
-**Validation** sits in `InputSection` (`blockingError` and soft `warnings`), using thresholds from `VALIDATION` in `constants.ts`.
+**Validation** sits in `InputSection` (`blockingError` and soft `warnings`), using thresholds from `VALIDATION` in `constants.ts`. Plausibility warnings on the result (`src/lib/plausibility.ts`, shown in `ResultsSection`): TV share of EV above `TV_SHARE_HIGH` (85%), with a different message above 100%; the implied multiple has no threshold.
 
 **i18n: `src/lib/i18n.ts`.** It is a hand-rolled dictionary, not a library. There are three languages (`en`, `de`, `it`), each a flat `Dict`, with a parallel `TOOLTIPS` map of `{title, description, formula?, typical?}` used by `HelpHint`. Look strings up with `t(lang, key)`; a missing key falls back to the key itself. **Any new UI string must be added to all three dictionaries** (and to all three tooltip maps if it has a tooltip). `de` and `it` start as a copy of `en` (`...en`), so a key missing there silently shows English: add new keys to the list in `src/lib/i18n.test.ts` that checks they are translated.
 
@@ -113,7 +115,9 @@ Supabase client config comes from `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHAB
 
 **Currency:** `inputs.currency` (set by live fetch) is the single source for symbols: `src/lib/formatters.ts` requires it, i18n labels use a `{cur}` placeholder filled by `tc(lang, key, currency)`, and the PDF shows the ISO code. `src/lib/currency.ts` converts minor-unit quotes (GBp, ZAc, ILA → price / 100) and warns when `inputs.financialCurrency` differs from the price currency (no FX conversion).
 
-**Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`. Both are in English on purpose, whatever the UI language: do not translate them.
+**Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`. Both are in English on purpose, whatever the UI language: do not translate them. Table rows and the clipboard text are pure functions (`inputRows`, `operatingRows`, `summaryRows`, `clipboardText`) tested in `pdfExport.test.ts`; the PDF uses ASCII `->` and `-` because the built-in font may lack the Unicode signs.
+
+**Charts:** the EV waterfall uses `[low, high]` range bars from `waterfallRows` (`src/lib/waterfall.ts`), so negative steps and steps crossing zero are drawn correctly.
 
 **UI:** `src/components/ui/*` are shadcn-generated primitives (config in `components.json`). Only the components the app actually uses are kept (unused ones and their packages were removed); add new ones via shadcn rather than hand-writing them. Theme colors are HSL CSS variables in `src/index.css` (including custom `--success`), and dark mode is class-based (`.dark` on `<html>`, toggled by `Index`). `font-mono-fin` is a custom utility class used for numeric displays.
 
