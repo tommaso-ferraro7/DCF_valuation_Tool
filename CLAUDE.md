@@ -61,6 +61,7 @@
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
 24. Fetch con campi mancanti (es. ANT senza beta e FCF): oggi restano i valori dell'azienda precedente senza avviso. Va segnalato quali campi non sono arrivati.
 25. CI: type-check dell'edge function (deno check con setup-deno nella GitHub Action) e aggiornare actions/checkout e actions/setup-node alla versione che usa Node 24 (avviso di GitHub: Node 20 deprecato).
+26. Edge function, al prossimo deploy: se Yahoo non manda il settore, mandare un valore vuoto invece di "Industrials" (parse.ts), così il sito può elencarlo tra i campi non arrivati (punto 24).
 
 ## Architettura, comandi e gotchas
 

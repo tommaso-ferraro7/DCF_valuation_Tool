@@ -14,12 +14,12 @@ import type { DCFInputs } from "@/lib/dcf";
 import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
 import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
 import { formatMillions, formatPercent } from "@/lib/formatters";
-import { currencyMismatchWarning, mainCurrency, normalizeQuote } from "@/lib/currency";
-import { marketEquityWeight, marketWeightWarning } from "@/lib/capitalStructure";
+import { currencyMismatchWarning } from "@/lib/currency";
+import { marketWeightWarning } from "@/lib/capitalStructure";
 import { waccWarnings } from "@/lib/waccWarnings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { mapYahooIndustry } from "@/lib/industryMapper";
+import { applyLiveData, type MissingField } from "@/lib/liveData";
 
 interface Props {
   inputs: DCFInputs;
@@ -54,6 +54,17 @@ const WaccManualInput = ({ value, onChange, disabled }: { value: number; onChang
     />
   );
 };
+// Missing fields shown in the list; net debt and gross debt have their own lines.
+type ListedField = Exclude<MissingField, "netDebt" | "totalDebt">;
+// i18n key of the label shown for each listed field.
+const MISSING_LABEL: Record<ListedField, string> = {
+  currentPrice: "currentPrice",
+  currency: "priceCurrency",
+  sharesOutstanding: "sharesOutstanding",
+  baseFCF: "baseFCF",
+  beta: "beta",
+};
+
 export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, onCalculate }: Props) => {
   const tt = TOOLTIPS[lang];
   const set = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => setInputs({ ...inputs, [k]: v });
@@ -62,6 +73,8 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   const [fetching, setFetching] = useState(false);
   const [lastFetched, setLastFetched] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  // Fields the last fetch did not receive. Shown only on this page, not saved.
+  const [missingFields, setMissingFields] = useState<MissingField[]>([]);
   const [howOpen, setHowOpen] = useState(false);
 
   // Auto-recompute WACC when CAPM components change
@@ -101,42 +114,23 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   }
   warnings.push(...waccWarnings(lang, inputs));
 
+  // Net debt and gross debt have their own lines below the fetch box.
+  const missingListed = missingFields.filter((f): f is ListedField => f !== "netDebt" && f !== "totalDebt");
+
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
     setFetching(true);
     setFetchError(null);
+    setMissingFields([]);
     try {
       const { data, error } = await supabase.functions.invoke("fetch-live-data", {
         body: { ticker: ticker.trim().toUpperCase() },
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Fetch failed");
-      // Prices quoted in pence/cents/agorot are converted to the main unit.
-      const quote = normalizeQuote({ price: data.current_price, currency: data.currency });
-      const financialCurrency = mainCurrency(data.financial_currency ?? undefined);
-      // Equity weight from market values (E = price × shares, D = gross debt),
-      // only when price and debt are in the same currency; otherwise the 70% default.
-      const marketWeight = marketEquityWeight({
-        price: quote.price,
-        sharesOutstanding: data.shares_outstanding,
-        totalDebt: data.total_debt,
-        priceCurrency: quote.currency,
-        financialCurrency,
-      });
-      setInputs({
-        ...inputs,
-        companyName: data.company_name ?? inputs.companyName,
-        currentPrice: quote.price ?? inputs.currentPrice,
-        currency: quote.currency ?? inputs.currency,
-        // Older versions of the edge function do not send it: undefined means "unknown", so no warning.
-        financialCurrency,
-        sharesOutstanding: data.shares_outstanding ?? inputs.sharesOutstanding,
-        baseFCF: data.free_cash_flow ?? inputs.baseFCF,
-        industry: mapYahooIndustry(data.industry ?? null),
-        netDebt: data.net_debt ?? inputs.netDebt,
-        beta: data.beta ?? inputs.beta,
-        equityWeight: marketWeight ?? DEFAULT_INPUTS.equityWeight,
-      });
+      const { inputs: next, missing } = applyLiveData(inputs, data);
+      setInputs(next);
+      setMissingFields(missing);
       setLastFetched(ticker.trim().toUpperCase());
       toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
     } catch (e) {
@@ -192,6 +186,23 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
               <div className="text-xs text-success font-mono-fin">✓ {t(lang, "fetchedFor")} {lastFetched}</div>
             )}
             {fetchError && <div className="text-xs text-destructive">{fetchError}</div>}
+            {!fetchError && missingFields.includes("netDebt") && (
+              <div className="rounded-sm border border-destructive bg-destructive/10 px-3 py-2 flex items-center gap-2 text-destructive">
+                <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                <span className="text-sm font-medium">{t(lang, "missingNetDebt")}</span>
+              </div>
+            )}
+            {!fetchError && missingListed.length > 0 && (
+              <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                <span className="text-xs">
+                  {t(lang, "missingFields").replace("{fields}", missingListed.map((f) => tc(lang, MISSING_LABEL[f], inputs.currency)).join(", "))}
+                </span>
+              </div>
+            )}
+            {!fetchError && missingFields.includes("totalDebt") && (
+              <div className="text-xs text-amber-700 dark:text-amber-400">{t(lang, "missingTotalDebt")}</div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -407,7 +418,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       ))}
 
       <div className="flex items-center justify-between gap-3 pt-2">
-        <Button variant="outline" className="rounded-sm" onClick={() => setInputs(DEFAULT_INPUTS)}>
+        <Button variant="outline" className="rounded-sm" onClick={() => { setInputs(DEFAULT_INPUTS); setMissingFields([]); }}>
           <RotateCcw strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
           {t(lang, "reset")}
         </Button>

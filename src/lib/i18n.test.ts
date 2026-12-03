@@ -35,6 +35,17 @@ describe("i18n currency labels", () => {
     }
   });
 
+  // de and it start from a copy of en, so a key added only to en would silently show English.
+  it("translates the newer messages in de and it", () => {
+    const keys = ["missingFields", "missingNetDebt", "missingTotalDebt", "priceCurrency"];
+    for (const key of keys) {
+      expect(DICT.en[key]).toBeDefined();
+      for (const l of ["de", "it"] as const) {
+        expect(DICT[l][key], `${l}.${key}`).not.toBe(DICT.en[key]);
+      }
+    }
+  });
+
   it("has the same keys in all three languages", () => {
     for (const l of ["de", "it"] as const) {
       expect(Object.keys(DICT[l]).sort()).toEqual(Object.keys(DICT.en).sort());
