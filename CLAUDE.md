@@ -42,11 +42,11 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf (push su origin dopo questo commit). Ultimo commit di codice: 7796aab.
-- Chiusi: punti 1–7, 11, 12, 13, 15. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
-- Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (18 test su dcf.ts).
-- Punto 14: jspdf 4.2.1 + autotable 5.0.9 caricati al clic (PDF provato a mano, identico); bundle iniziale 1,101 kB.
-- Prossimo: punto 8 (README).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (push di tutti e due). Ultimo commit di codice: b2a8233. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–7, 11, 12, 13, 15, 18. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (39 test: dcf, formatters, i18n, currency).
+- Punto 18 (2026-12-03): valuta da inputs.currency ovunque (PDF con codice ISO), pence GBp/ZAc/ILA ÷ 100, avviso valute diverse (Input, Results, PDF). Edge function v5 pubblicata a mano con financial_currency; provato in locale su SHEL.L, ASML (avviso), AAPL, 7203.T (nessun avviso).
+- Prossimo: da scegliere tra 17, 19, 22, 9 (README per ultimo).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
