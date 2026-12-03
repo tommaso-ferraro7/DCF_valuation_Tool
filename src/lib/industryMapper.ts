@@ -56,7 +56,7 @@ const RULES: Array<{ keywords: string[]; bucket: IndustryKey }> = [
   },
   {
     keywords: [
-      "industrial", "aerospace", "defense", "machinery", "manufacturing",
+      "industrial", "aerospace", "defense", "machinery", "manufacturing", "building materials",
       "construction", "engineering", "logistics", "transport", "airline",
       "shipping", "railroad", "conglomerate",
     ],
@@ -85,6 +85,9 @@ export function mapYahooIndustry(raw: string | undefined | null): IndustryKey {
   if (!raw) return "Industrials";
 
   const lower = raw.toLowerCase();
+
+  // Every REIT is real estate, before any other rule ("REIT - Retail", "REIT - Mortgage").
+  if (/^reit(?![a-z0-9])/.test(lower)) return "Real Estate";
 
   for (const { keywords, bucket } of RULES) {
     if (keywords.some((kw) => hasKeyword(lower, kw))) {

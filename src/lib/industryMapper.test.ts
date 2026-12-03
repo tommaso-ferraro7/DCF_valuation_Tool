@@ -18,6 +18,13 @@ describe("mapYahooIndustry", () => {
     ["Healthcare", "Healthcare"],
     ["Biotechnology", "Healthcare"],
     ["Scientific & Technical Instruments", "Technology"],
+    // Every REIT goes to Real Estate before any other rule.
+    ["REIT - Retail", "Real Estate"],
+    ["REIT - Mortgage", "Real Estate"],
+    ["REIT - Healthcare Facilities", "Real Estate"],
+    ["REIT - Industrial", "Real Estate"],
+    // "building" alone is a Real Estate keyword; building materials are industrial.
+    ["Building Materials", "Industrials"],
   ])("%s -> %s", (raw, bucket) => {
     expect(mapYahooIndustry(raw)).toBe(bucket);
   });
