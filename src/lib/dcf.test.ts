@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { adjustedBeta, calculateDCF, calculateWACC, generateSensitivityGrid, type DCFInputs } from "./dcf";
+import { adjustedBeta, calculateDCF, calculateWACC, generateSensitivityGrid, linearPath, projectCashFlows, type DCFInputs } from "./dcf";
 import { DEFAULT_INPUTS } from "./constants";
 
 // All reference values were computed outside the app with an independent script.
@@ -274,5 +274,230 @@ describe("generateSensitivityGrid", () => {
       if (c.wacc <= c.tgr) expect(c.intrinsicValue).toBeNull();
       else expect(c.intrinsicValue).not.toBeNull();
     });
+  });
+});
+
+describe("calculateDCF - simple mode extras", () => {
+  it("reports the terminal value share of EV and no implied multiple", () => {
+    // Case A end-of-year: PV(TV) = 620.9213, EV = 1000 -> share = 62.09213%
+    const r = mustCalc({ ...caseA, useMidYear: false });
+    expect(r.valuationMode).toBe("simple");
+    expect(r.operating).toBeUndefined();
+    expect(r.tvShareOfEV).toBeCloseTo(62.0921, DIGITS);
+    expect(r.impliedTvMultiple).toBeNull();
+  });
+
+  it("ignores the operating (FCFF) inputs", () => {
+    const changed = mustCalc({ ...caseB, baseRevenue: 1, ebitMarginStart: -50, nwcPctRevenue: 90 });
+    expect(changed.enterpriseValue).toBeCloseTo(mustCalc(caseB).enterpriseValue, DIGITS);
+  });
+
+  it("missing valuationMode (older saved inputs) means simple mode", () => {
+    const old = { ...caseB, valuationMode: undefined } as unknown as DCFInputs;
+    expect(mustCalc(old).enterpriseValue).toBeCloseTo(mustCalc(caseB).enterpriseValue, DIGITS);
+  });
+});
+
+describe("linearPath", () => {
+  it("goes in a straight line from year 1 to year 5", () => {
+    // step = (end - start) / 4
+    expect(linearPath(30, 10, 1)).toBeCloseTo(30, DIGITS);
+    expect(linearPath(30, 10, 2)).toBeCloseTo(25, DIGITS); // 30 - 5
+    expect(linearPath(30, 10, 3)).toBeCloseTo(20, DIGITS);
+    expect(linearPath(30, 10, 5)).toBeCloseTo(10, DIGITS);
+    expect(linearPath(-10, 15, 2)).toBeCloseTo(-3.75, DIGITS); // -10 + 25 / 4
+    expect(linearPath(20, 20, 4)).toBeCloseTo(20, DIGITS);
+  });
+});
+
+// Operating (FCFF) mode, made-up numbers: WACC 10%, TGR 2%, tax 25%, no net debt,
+// 10 shares, price 100, end-of-year unless stated. Base-year revenue 1000.
+const fcffBase: DCFInputs = {
+  ...DEFAULT_INPUTS,
+  valuationMode: "fcff",
+  wacc: 10,
+  terminalGrowthRate: 2,
+  taxRate: 25,
+  netDebt: 0,
+  sharesOutstanding: 10,
+  currentPrice: 100,
+  useWaccDecomposition: false,
+  useMidYear: false,
+  baseRevenue: 1000,
+};
+
+// Case C1: revenue growth 10% -> 10%, EBIT margin 20% -> 20%, D&A 5%, capex 7%, NWC 10%.
+const caseC1: DCFInputs = {
+  ...fcffBase,
+  revenueGrowthStart: 10,
+  revenueGrowthEnd: 10,
+  ebitMarginStart: 20,
+  ebitMarginEnd: 20,
+  daPctRevenue: 5,
+  capexPctRevenue: 7,
+  nwcPctRevenue: 10,
+};
+
+// Case C2: revenue growth 30% -> 10%, EBIT margin -10% -> 15%, D&A 4%, capex 8%, NWC 10%.
+const caseC2: DCFInputs = {
+  ...fcffBase,
+  revenueGrowthStart: 30,
+  revenueGrowthEnd: 10,
+  ebitMarginStart: -10,
+  ebitMarginEnd: 15,
+  daPctRevenue: 4,
+  capexPctRevenue: 8,
+  nwcPctRevenue: 10,
+};
+
+describe("calculateDCF - FCFF mode, case C1 (steady growth and margin)", () => {
+  it("year 1 build-up", () => {
+    // Revenue1 = 1000 * 1.10 = 1100; EBIT = 20% * 1100 = 220
+    // Taxes = 25% * 220 = 55; NOPAT = 220 - 55 = 165
+    // D&A = 5% * 1100 = 55; capex = 7% * 1100 = 77; ΔNWC = 10% * (1100 - 1000) = 10
+    // FCFF1 = 165 + 55 - 77 - 10 = 133
+    const y1 = mustCalc(caseC1).operating![0];
+    expect(y1.revenue).toBeCloseTo(1100, DIGITS);
+    expect(y1.ebit).toBeCloseTo(220, DIGITS);
+    expect(y1.taxes).toBeCloseTo(55, DIGITS);
+    expect(y1.nopat).toBeCloseTo(165, DIGITS);
+    expect(y1.da).toBeCloseTo(55, DIGITS);
+    expect(y1.capex).toBeCloseTo(77, DIGITS);
+    expect(y1.deltaNwc).toBeCloseTo(10, DIGITS);
+    expect(y1.fcff).toBeCloseTo(133, DIGITS);
+  });
+
+  it("end-of-year valuation", () => {
+    // Every line scales with revenue, so FCFF grows 10% a year: FCFF5 = 133 * 1.1^4 = 194.7253
+    // Growth = WACC, so every PV = 133 / 1.1 = 120.9091; sumPV = 5 * 120.9091 = 604.5455
+    // TV = 194.7253 * 1.02 / (0.10 - 0.02) = 2482.7476
+    // PV(TV) = 2482.7476 / 1.1^5 = 2482.7476 / 1.61051 = 1541.5909
+    // EV = 604.5455 + 1541.5909 = 2146.1364; value per share = 2146.1364 / 10 = 214.6136
+    // TV share = 1541.5909 / 2146.1364 = 71.831%
+    // EBITDA5 = (20% + 5%) * 1610.51 = 402.6275; implied multiple = 2482.7476 / 402.6275 = 6.1664
+    const r = mustCalc(caseC1);
+    expect(r.valuationMode).toBe("fcff");
+    r.rows.forEach((row) => expect(row.pvFCF).toBeCloseTo(120.9091, DIGITS));
+    expect(r.rows[0].fcf).toBeCloseTo(133, DIGITS);
+    expect(r.rows[4].fcf).toBeCloseTo(194.7253, DIGITS);
+    expect(r.sumPV).toBeCloseTo(604.5455, DIGITS);
+    expect(r.terminalValue).toBeCloseTo(2482.7476, DIGITS);
+    expect(r.pvTerminalValue).toBeCloseTo(1541.5909, DIGITS);
+    expect(r.enterpriseValue).toBeCloseTo(2146.1364, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(214.6136, DIGITS);
+    expect(r.tvShareOfEV).toBeCloseTo(71.831, 3);
+    expect(r.operating![4].ebitda).toBeCloseTo(402.6275, DIGITS);
+    expect(r.impliedTvMultiple).toBeCloseTo(6.1664, DIGITS);
+    // Upside = (214.6136 - 100) / 100 = 114.6% -> UNDERVALUED
+    expect(r.verdict).toBe("UNDERVALUED");
+  });
+});
+
+describe("calculateDCF - FCFF mode, case C2 (fast growth, losses turning into profits)", () => {
+  it("operating build-up, year by year", () => {
+    // Growth 30, 25, 20, 15, 10%; margin -10, -3.75, 2.5, 8.75, 15%
+    // Y1: revenue 1300; EBIT -130; no tax on a loss -> NOPAT -130
+    //     FCFF = -130 + 52 - 104 - 30 = -212
+    // Y2: revenue 1625; EBIT -60.9375 -> NOPAT -60.9375
+    //     FCFF = -60.9375 + 65 - 130 - 32.5 = -158.4375
+    // Y3: revenue 1950; EBIT 48.75; tax 12.1875 -> NOPAT 36.5625
+    //     FCFF = 36.5625 + 78 - 156 - 32.5 = -73.9375
+    // Y4: revenue 2242.5; EBIT 196.21875; tax 49.0546875 -> NOPAT 147.1640625
+    //     FCFF = 147.1640625 + 89.7 - 179.4 - 29.25 = 28.2140625
+    // Y5: revenue 2466.75; EBIT 370.0125; tax 92.503125 -> NOPAT 277.509375
+    //     FCFF = 277.509375 + 98.67 - 197.34 - 22.425 = 156.414375
+    const op = mustCalc(caseC2).operating!;
+    expect(op.map((r) => r.revenue)).toEqual([1300, 1625, 1950, 2242.5, 2466.75].map((v) => expect.closeTo(v, DIGITS)));
+    expect(op[0].taxes).toBe(0);
+    expect(op[0].nopat).toBeCloseTo(-130, DIGITS);
+    expect(op[1].taxes).toBe(0);
+    expect(op[2].taxes).toBeCloseTo(12.1875, DIGITS);
+    const fcff = [-212, -158.4375, -73.9375, 28.2140625, 156.414375];
+    op.forEach((r, k) => expect(r.fcff).toBeCloseTo(fcff[k], DIGITS));
+    expect(projectCashFlows(caseC2).map((v) => Number(v.toFixed(4)))).toEqual([-212, -158.4375, -73.9375, 28.2141, 156.4144]);
+  });
+
+  it("end-of-year valuation", () => {
+    // PV = -192.7273, -130.9401, -55.5503, 19.2706, 97.1210 -> sumPV = -262.8261
+    // TV = 156.414375 * 1.02 / 0.08 = 1994.2833
+    // PV(TV) = 1994.2833 / 1.61051 = 1238.2930
+    // EV = -262.8261 + 1238.2930 = 975.4669; value per share = 97.5467
+    // TV share = 1238.2930 / 975.4669 = 126.94% (above 100%: the explicit flows are negative in total)
+    // EBITDA5 = (15% + 4%) * 2466.75 = 468.6825; implied multiple = 1994.2833 / 468.6825 = 4.2551
+    const r = mustCalc(caseC2);
+    expect(r.sumPV).toBeCloseTo(-262.8261, DIGITS);
+    expect(r.terminalValue).toBeCloseTo(1994.2833, DIGITS);
+    expect(r.pvTerminalValue).toBeCloseTo(1238.293, DIGITS);
+    expect(r.enterpriseValue).toBeCloseTo(975.4669, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(97.5467, DIGITS);
+    expect(r.tvShareOfEV).toBeCloseTo(126.9436, DIGITS);
+    expect(r.impliedTvMultiple).toBeCloseTo(4.2551, DIGITS);
+    // Negative early flows do not block the verdict: FCFF5 > 0.
+    // Upside = (97.5467 - 100) / 100 = -2.45% -> FAIRLY_VALUED
+    expect(r.verdict).toBe("FAIRLY_VALUED");
+  });
+});
+
+describe("calculateDCF - FCFF mode, mid-year convention", () => {
+  it.each([
+    ["C1", caseC1],
+    ["C2", caseC2],
+  ] as const)("%s: mid-year EV = end-of-year EV * 1.1^0.5", (_label, c) => {
+    // All exponents (TV included) shift by 0.5, so every PV is multiplied by 1.1^0.5 = 1.0488088
+    const end = mustCalc({ ...c, useMidYear: false });
+    const mid = mustCalc({ ...c, useMidYear: true });
+    expect(mid.enterpriseValue).toBeCloseTo(end.enterpriseValue * Math.pow(1.1, 0.5), DIGITS);
+  });
+
+  it("C1 mid-year values", () => {
+    // EV = 2146.1364 * 1.0488088 = 2250.8868; value per share = 225.0887
+    const r = mustCalc({ ...caseC1, useMidYear: true });
+    expect(r.enterpriseValue).toBeCloseTo(2250.8868, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(225.0887, DIGITS);
+  });
+});
+
+describe("calculateDCF - FCFF mode, edge cases", () => {
+  it("FCFF of year 5 below zero gives NOT_MEANINGFUL and no implied multiple", () => {
+    // C1 with margin -10%: Y1 EBIT -110, no tax; FCFF1 = -110 + 55 - 77 - 10 = -142
+    // Every line scales with revenue -> FCFF5 = -142 * 1.1^4 = -207.9022 < 0
+    // EBITDA5 = (-10% + 5%) * 1610.51 < 0 -> multiple null; EV < 0 -> TV share null
+    const r = mustCalc({ ...caseC1, ebitMarginStart: -10, ebitMarginEnd: -10 });
+    expect(r.rows[0].fcf).toBeCloseTo(-142, DIGITS);
+    expect(r.rows[4].fcf).toBeCloseTo(-207.9022, DIGITS);
+    expect(r.verdict).toBe("NOT_MEANINGFUL");
+    expect(r.impliedTvMultiple).toBeNull();
+    expect(r.tvShareOfEV).toBeNull();
+  });
+
+  it("FCFF of year 5 equal to zero gives NOT_MEANINGFUL", () => {
+    // Margin 0, D&A = capex, NWC 0 -> every FCFF is 0, EV = 0
+    const r = mustCalc({ ...caseC1, ebitMarginStart: 0, ebitMarginEnd: 0, daPctRevenue: 5, capexPctRevenue: 5, nwcPctRevenue: 0 });
+    expect(r.enterpriseValue).toBeCloseTo(0, DIGITS);
+    expect(r.verdict).toBe("NOT_MEANINGFUL");
+    expect(r.tvShareOfEV).toBeNull();
+  });
+
+  it("negative base FCF does not matter in FCFF mode", () => {
+    const r = mustCalc({ ...caseC1, baseFCF: -500 });
+    expect(r.enterpriseValue).toBeCloseTo(2146.1364, DIGITS);
+    expect(r.verdict).toBe("UNDERVALUED");
+  });
+
+  it.each([
+    ["zero revenue", 0],
+    ["negative revenue", -100],
+    ["NaN revenue", NaN],
+  ] as const)("%s returns null", (_label, baseRevenue) => {
+    expect(calculateDCF({ ...caseC1, baseRevenue })).toBeNull();
+  });
+
+  it("zero revenue does not block simple mode", () => {
+    expect(calculateDCF({ ...caseB, baseRevenue: 0 })).not.toBeNull();
+  });
+
+  it("sensitivity grid centre matches calculateDCF in FCFF mode", () => {
+    const grid = generateSensitivityGrid(caseC1);
+    expect(grid[2][2].intrinsicValue).toBeCloseTo(214.6136, DIGITS);
   });
 });

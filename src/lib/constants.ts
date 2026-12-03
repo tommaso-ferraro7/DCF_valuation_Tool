@@ -20,6 +20,16 @@ export const DEFAULT_INPUTS: DCFInputs = {
   useWaccDecomposition: true,
   useMidYear: true,
   useAdjustedBeta: false,
+  // Operating (FCFF) mode: illustrative figures, not real data.
+  valuationMode: "simple",
+  baseRevenue: 78000,
+  revenueGrowthStart: 6,
+  revenueGrowthEnd: 3,
+  ebitMarginStart: 12,
+  ebitMarginEnd: 14,
+  daPctRevenue: 4,
+  capexPctRevenue: 4.5,
+  nwcPctRevenue: 10,
 };
 
 export const INDUSTRY_KEYS = [
