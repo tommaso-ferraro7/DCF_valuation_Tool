@@ -49,7 +49,9 @@
 - Prossimo: punto 8 (README).
 
 ## IN SOSPESO (uno alla volta)
-8. README completo (cosa fa, formule, screenshot, come avviarlo).
+8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
+   1) Titolo + una riga, link al sito, badge essenziali. 2) Screenshot in docs/screenshots/ (li fa lei). 3) What it does: input manuali o live, WACC CAPM o manuale, EV/equity/valore per azione/upside (±5%), matrice 5×5, grafici, scenari, PDF e appunti, EN/DE/IT, tema chiaro/scuro, dati nel browser. 4) The model: FCF a 5 anni, mid-year (t − 0.5), Gordon scontato con lo stesso esponente, EV → equity → per azione, formula WACC con esempio 6.7725%, unità (milioni, percento), casi senza risultato. 5) Testing: test su dcf.ts + tsc/build/lint. 6) Getting started: Node 24, npm install, .env.example (solo nomi), npm run dev (verificare cosa funziona senza Supabase). 7) Architecture: file principali. 8) Live data & limitations: Yahoo non ufficiale, punti 17/18/19, non è consulenza finanziaria. 9) Roadmap: FCFF, messaggi tradotti. 10) Tech stack.
+   Già deciso: link https://dcf-valuation-tool-cdo4-tau.vercel.app; licenza MIT, "Tommaso Ferraro 2026"; sezione sui limiti sì; dati di default = "illustrative figures, not real data"; valori dei test = "computed independently of the app code".
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
