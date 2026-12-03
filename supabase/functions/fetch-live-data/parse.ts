@@ -13,7 +13,7 @@ export interface FetchResult {
   current_price?: number;
   shares_outstanding?: number; // millions
   free_cash_flow?: number;     // millions
-  industry?: string;
+  industry?: string;          // summaryProfile.industry, else sector; undefined when Yahoo sends neither
   market_cap?: number;         // millions
   currency?: string;          // currency of the share price (e.g. "USD", "GBp")
   financial_currency?: string; // currency of the financial statements (FCF, debt, cash)
@@ -56,6 +56,10 @@ export const netDebtFrom = (finData: Obj): number | undefined => {
   if (debt === undefined || cash === undefined) return undefined;
   return debt - cash;
 };
+
+// Non-empty string, else undefined.
+const text = (v: unknown): string | undefined =>
+  typeof v === "string" && v.trim() !== "" ? v : undefined;
 
 const toPercent = (v: number | undefined): number | undefined =>
   v !== undefined ? v * 100 : undefined;
@@ -116,7 +120,7 @@ export const parseQuoteSummary = (
     current_price:      currentPrice,
     shares_outstanding: toMillions(sharesOut),
     free_cash_flow:     toMillions(fcf),
-    industry:           (profile.industry || profile.sector || "Industrials") as string,
+    industry:           text(profile.industry) ?? text(profile.sector), // never a made-up default
     market_cap:         toMillions(marketCap),
     currency:           price.currency as string | undefined,
     financial_currency: finData.financialCurrency as string | undefined,

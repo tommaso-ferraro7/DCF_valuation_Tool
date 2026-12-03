@@ -120,6 +120,17 @@ describe("parseQuoteSummary", () => {
     expect(r.net_debt).toBeUndefined();
   });
 
+  it("sends the sector when the industry is missing", () => {
+    const r = parseQuoteSummary({ ...result0, summaryProfile: { sector: "Financial Services" } }, "EXM");
+    expect(r.industry).toBe("Financial Services");
+  });
+
+  it("leaves the industry undefined when Yahoo sends neither industry nor sector", () => {
+    expect(parseQuoteSummary({ ...result0, summaryProfile: {} }, "EXM").industry).toBeUndefined();
+    expect(parseQuoteSummary({ ...result0, summaryProfile: { industry: "", sector: " " } }, "EXM").industry).toBeUndefined();
+    expect(parseQuoteSummary({}, "EXM").industry).toBeUndefined();
+  });
+
   it("falls back to the chart price and the ticker as name", () => {
     const r = parseQuoteSummary({}, "EXM", { regularMarketPrice: 12.5 });
     expect(r.current_price).toBe(12.5);
