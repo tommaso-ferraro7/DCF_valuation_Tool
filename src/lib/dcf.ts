@@ -59,7 +59,9 @@ export interface DCFResult {
   equityValue: number;
   intrinsicValuePerShare: number;
   upsideDownside: number;
-  verdict: "UNDERVALUED" | "OVERVALUED" | "FAIRLY_VALUED";
+  // NOT_MEANINGFUL: base FCF <= 0. Constant growth makes the losses grow and the terminal
+  // value negative, so comparing the value per share with the price says nothing.
+  verdict: "UNDERVALUED" | "OVERVALUED" | "FAIRLY_VALUED" | "NOT_MEANINGFUL";
   wacc: number;
   terminalGrowthRate: number;
   useMidYear: boolean;
@@ -90,7 +92,11 @@ export const calculateDCF = (i: DCFInputs): DCFResult | null => {
   const equityValue = enterpriseValue - i.netDebt;
   const intrinsicValuePerShare = equityValue / i.sharesOutstanding;
   const upsideDownside = ((intrinsicValuePerShare - i.currentPrice) / i.currentPrice) * 100;
-  const verdict = upsideDownside > 5 ? "UNDERVALUED" : upsideDownside < -5 ? "OVERVALUED" : "FAIRLY_VALUED";
+  const verdict: DCFResult["verdict"] =
+    i.baseFCF <= 0 ? "NOT_MEANINGFUL"
+    : upsideDownside > 5 ? "UNDERVALUED"
+    : upsideDownside < -5 ? "OVERVALUED"
+    : "FAIRLY_VALUED";
   return {
     rows,
     sumPV,

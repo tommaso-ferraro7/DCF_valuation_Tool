@@ -170,6 +170,64 @@ describe("calculateDCF - verdict thresholds (+-5%)", () => {
   });
 });
 
+describe("calculateDCF - base FCF <= 0 gives no verdict (NOT_MEANINGFUL)", () => {
+  it("negative flat FCF: mirror image of case A", () => {
+    // Case A with FCF -100 instead of 100, end-of-year:
+    // sumPV = -100 * 3.790787 = -379.0787
+    // TV = -100 / 0.1 = -1000; PV(TV) = -1000 / 1.61051 = -620.9213
+    // EV = -1000; value per share = -1000 / 10 = -100
+    // Upside = (-100 - 100) / 100 = -200% -> would be OVERVALUED, but FCF <= 0 -> NOT_MEANINGFUL
+    const r = mustCalc({ ...caseA, useMidYear: false, baseFCF: -100 });
+    expect(r.sumPV).toBeCloseTo(-379.0787, DIGITS);
+    expect(r.terminalValue).toBeCloseTo(-1000, DIGITS);
+    expect(r.enterpriseValue).toBeCloseTo(-1000, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(-100, DIGITS);
+    expect(r.upsideDownside).toBeCloseTo(-200, DIGITS);
+    expect(r.verdict).toBe("NOT_MEANINGFUL");
+  });
+
+  it("negative FCF with positive growth: the losses grow and the terminal value is negative", () => {
+    // FCF -100, growth 5%, WACC 9%, TGR 2.5%, no net debt, 10 shares, price 100, end-of-year.
+    // FCF1..5 = -105, -110.25, -115.7625, -121.5506, -127.6282
+    // sumPV = sum of FCFt / 1.09^t = -447.5745
+    // TV = -127.6282 * 1.025 / (0.09 - 0.025) = -2012.5978
+    // PV(TV) = -2012.5978 / 1.09^5 = -2012.5978 / 1.538624 = -1308.0505
+    // EV = -447.5745 - 1308.0505 = -1755.6250; value per share = -175.5625
+    const r = mustCalc({ ...caseA, useMidYear: false, baseFCF: -100, fcfGrowthRate: 5, wacc: 9, terminalGrowthRate: 2.5 });
+    expect(r.rows[4].fcf).toBeCloseTo(-127.6282, DIGITS);
+    expect(r.sumPV).toBeCloseTo(-447.5745, DIGITS);
+    expect(r.terminalValue).toBeCloseTo(-2012.5978, DIGITS);
+    expect(r.pvTerminalValue).toBeCloseTo(-1308.0505, DIGITS);
+    expect(r.enterpriseValue).toBeCloseTo(-1755.625, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(-175.5625, DIGITS);
+    expect(r.verdict).toBe("NOT_MEANINGFUL");
+  });
+
+  it("zero FCF: value per share is minus net debt per share", () => {
+    // All FCF, TV and EV are 0; equity = 0 - 50 = -50; value per share = -50 / 10 = -5
+    const r = mustCalc({ ...caseA, baseFCF: 0, netDebt: 50 });
+    expect(r.enterpriseValue).toBeCloseTo(0, DIGITS);
+    expect(r.intrinsicValuePerShare).toBeCloseTo(-5, DIGITS);
+    expect(r.verdict).toBe("NOT_MEANINGFUL");
+  });
+
+  it("slightly positive FCF keeps the normal verdict", () => {
+    // Case A end-of-year with FCF 1: EV = 1 / 0.1 = 10; value per share = 10 / 10 = 1
+    // Upside = (1 - 100) / 100 = -99% -> OVERVALUED
+    const r = mustCalc({ ...caseA, useMidYear: false, baseFCF: 1 });
+    expect(r.intrinsicValuePerShare).toBeCloseTo(1, DIGITS);
+    expect(r.verdict).toBe("OVERVALUED");
+  });
+
+  it("negative equity with positive FCF keeps the normal verdict", () => {
+    // Case A end-of-year: EV = 1000; net debt 2000 -> equity = -1000; value per share = -100
+    // Upside = (-100 - 100) / 100 = -200% -> OVERVALUED (no block: FCF > 0)
+    const r = mustCalc({ ...caseA, useMidYear: false, netDebt: 2000 });
+    expect(r.equityValue).toBeCloseTo(-1000, DIGITS);
+    expect(r.verdict).toBe("OVERVALUED");
+  });
+});
+
 describe("generateSensitivityGrid", () => {
   const inputs: DCFInputs = { ...caseB, useMidYear: true };
   const grid = generateSensitivityGrid(inputs);

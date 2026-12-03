@@ -106,6 +106,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   if (inputs.fcfGrowthRate > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
   if (inputs.terminalGrowthRate > VALIDATION.TGR_HIGH) warnings.push(t(lang, "warnTGR"));
   if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
+  if (inputs.baseFCF <= 0) warnings.push(t(lang, "warnFcfNonPositive"));
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   if (mismatch) warnings.push(mismatch);
   if (inputs.useWaccDecomposition) {

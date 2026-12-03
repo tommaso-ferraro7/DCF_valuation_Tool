@@ -30,7 +30,7 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
   const [name, setName] = useState("");
 
   const verdictBadge = (v: DCFResult["verdict"]) => {
-    const map = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair" } as const;
+    const map = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair", NOT_MEANINGFUL: "v_notMeaningful" } as const;
     const cls =
       v === "UNDERVALUED" ? "bg-success text-success-foreground"
       : v === "OVERVALUED" ? "bg-destructive text-destructive-foreground"

@@ -26,7 +26,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
   }
   const upPositive = result.upsideDownside >= 0;
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
-  const verdictMap = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair" } as const;
+  const verdictMap = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair", NOT_MEANINGFUL: "v_notMeaningful" } as const;
   const verdictColor =
     result.verdict === "UNDERVALUED"
       ? "bg-success text-success-foreground"
@@ -90,6 +90,14 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Base FCF <= 0: the constant-growth model gives no meaningful verdict */}
+      {result.verdict === "NOT_MEANINGFUL" && (
+        <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-4 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+          <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+          <span className="text-xs">{t(lang, "warnFcfNonPositive")}</span>
+        </div>
+      )}
 
       {/* Price and statements in different currencies: upside and verdict are not reliable */}
       {mismatch && (
