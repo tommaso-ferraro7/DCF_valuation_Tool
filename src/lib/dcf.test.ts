@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateDCF, calculateWACC, generateSensitivityGrid, type DCFInputs } from "./dcf";
+import { adjustedBeta, calculateDCF, calculateWACC, generateSensitivityGrid, type DCFInputs } from "./dcf";
 import { DEFAULT_INPUTS } from "./constants";
 
 // All reference values were computed outside the app with an independent script.
@@ -23,6 +23,29 @@ describe("calculateWACC", () => {
     expect(w.afterTaxCostOfDebt).toBeCloseTo(2.625, DIGITS);
     expect(w.wacc).toBeCloseTo(6.7725, DIGITS);
     expect(w.debtWeight).toBeCloseTo(30, DIGITS);
+    // The Blume adjustment is off by default: the raw beta is used.
+    expect(w.betaUsed).toBeCloseTo(1.1, DIGITS);
+  });
+
+  it("uses the Blume-adjusted beta when the option is on", () => {
+    // Adjusted beta = 0.67 * 1.1 + 0.33 = 0.737 + 0.33 = 1.067
+    // Cost of equity = 2.5 + 1.067 * 5.5 = 2.5 + 5.8685 = 8.3685
+    // WACC = 0.7 * 8.3685 + 0.3 * 2.625 = 5.85795 + 0.7875 = 6.64545
+    const w = calculateWACC({ ...DEFAULT_INPUTS, useAdjustedBeta: true });
+    expect(w.betaUsed).toBeCloseTo(1.067, DIGITS);
+    expect(w.costOfEquity).toBeCloseTo(8.3685, DIGITS);
+    expect(w.wacc).toBeCloseTo(6.64545, DIGITS);
+  });
+});
+
+describe("adjustedBeta (Blume)", () => {
+  it("matches hand-computed values", () => {
+    // 0.67 * 1.5 + 0.33 = 1.005 + 0.33 = 1.335
+    expect(adjustedBeta(1.5)).toBeCloseTo(1.335, DIGITS);
+    // 0.67 * (-0.248) + 0.33 = -0.16616 + 0.33 = 0.16384
+    expect(adjustedBeta(-0.248)).toBeCloseTo(0.16384, DIGITS);
+    // A beta of 1 stays 1: 0.67 + 0.33 = 1
+    expect(adjustedBeta(1)).toBeCloseTo(1, DIGITS);
   });
 });
 

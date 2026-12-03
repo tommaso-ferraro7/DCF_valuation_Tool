@@ -16,6 +16,7 @@ import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
 import { formatMillions, formatPercent } from "@/lib/formatters";
 import { currencyMismatchWarning, mainCurrency, normalizeQuote } from "@/lib/currency";
 import { marketEquityWeight, marketWeightWarning } from "@/lib/capitalStructure";
+import { waccWarnings } from "@/lib/waccWarnings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mapYahooIndustry } from "@/lib/industryMapper";
@@ -69,7 +70,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     const w = calculateWACC(inputs);
     if (Math.abs(w.wacc - inputs.wacc) > 0.0001) set("wacc", parseFloat(w.wacc.toFixed(4)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputs.useWaccDecomposition, inputs.riskFreeRate, inputs.beta, inputs.equityRiskPremium, inputs.costOfDebt, inputs.taxRate, inputs.equityWeight]);
+  }, [inputs.useWaccDecomposition, inputs.riskFreeRate, inputs.beta, inputs.equityRiskPremium, inputs.costOfDebt, inputs.taxRate, inputs.equityWeight, inputs.useAdjustedBeta]);
 
   const waccComp = useMemo(() => calculateWACC(inputs), [inputs]);
 
@@ -98,6 +99,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     const weightNote = marketWeightWarning(lang, inputs.currency, inputs.financialCurrency);
     if (weightNote) warnings.push(weightNote);
   }
+  warnings.push(...waccWarnings(lang, inputs));
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
@@ -327,6 +329,13 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfEquity")}</div>
                   <NumInput label={t(lang, "rf")} value={inputs.riskFreeRate} onChange={(v) => set("riskFreeRate", v)} step={0.01} tooltip={tt.riskFreeRate} helper={t(lang, "rfHelp")} />
                   <NumInput label={t(lang, "beta")} value={inputs.beta} onChange={(v) => set("beta", v)} step={0.01} tooltip={tt.beta} />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "adjustedBeta")}</Label>
+                      <HelpHint entry={tt.adjustedBeta} />
+                    </div>
+                    <Switch checked={!!inputs.useAdjustedBeta} onCheckedChange={(v) => set("useAdjustedBeta", v)} />
+                  </div>
                   <NumInput label={t(lang, "erp")} value={inputs.equityRiskPremium} onChange={(v) => set("equityRiskPremium", v)} step={0.01} tooltip={tt.equityRiskPremium} helper={t(lang, "erpHelp")} />
                 </div>
                 <div className="space-y-2">
@@ -354,8 +363,13 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                   <span className="font-mono-fin text-sm text-ai">{formatPercent(waccComp.costOfEquity, 2)}</span>
                 </div>
                 <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                  = {formatPercent(inputs.riskFreeRate, 2)} + {inputs.beta.toFixed(2)} × {formatPercent(inputs.equityRiskPremium, 2)}
+                  = {formatPercent(inputs.riskFreeRate, 2)} + {waccComp.betaUsed.toFixed(2)} × {formatPercent(inputs.equityRiskPremium, 2)}
                 </div>
+                {inputs.useAdjustedBeta && (
+                  <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
+                    β = 0.67 × {inputs.beta.toFixed(2)} + 0.33 = {waccComp.betaUsed.toFixed(2)}
+                  </div>
+                )}
                 <div className="flex items-baseline justify-between pt-2">
                   <span className="text-xs">{t(lang, "rdAfterTax")} = Rd × (1−T)</span>
                   <span className="font-mono-fin text-sm text-orange-600 dark:text-orange-400">{formatPercent(waccComp.afterTaxCostOfDebt, 2)}</span>

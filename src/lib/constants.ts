@@ -19,6 +19,7 @@ export const DEFAULT_INPUTS: DCFInputs = {
   equityWeight: 70,
   useWaccDecomposition: true,
   useMidYear: true,
+  useAdjustedBeta: false,
 };
 
 export const INDUSTRY_KEYS = [
@@ -47,4 +48,6 @@ export const VALIDATION = {
   FCF_HIGH: 100000,
   SHARES_MIN: 0,
   PRICE_MIN: 0,
+  BETA_MIN: 0.3,
+  BETA_MAX: 2.5,
 };

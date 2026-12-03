@@ -18,6 +18,7 @@ export interface DCFInputs {
   equityWeight: number;
   useWaccDecomposition: boolean;
   useMidYear: boolean;
+  useAdjustedBeta?: boolean; // Blume adjustment, off by default (missing in older saved inputs = off)
 }
 
 export interface WACCResult {
@@ -25,15 +26,20 @@ export interface WACCResult {
   costOfEquity: number;
   afterTaxCostOfDebt: number;
   debtWeight: number;
+  betaUsed: number; // raw beta, or the Blume-adjusted beta when useAdjustedBeta is on
 }
 
+// Blume (1971) adjusted beta: pulls the historical beta toward the market average of 1.
+export const adjustedBeta = (beta: number): number => 0.67 * beta + 0.33;
+
 export const calculateWACC = (i: DCFInputs): WACCResult => {
-  const costOfEquity = i.riskFreeRate + i.beta * i.equityRiskPremium;
+  const betaUsed = i.useAdjustedBeta ? adjustedBeta(i.beta) : i.beta;
+  const costOfEquity = i.riskFreeRate + betaUsed * i.equityRiskPremium;
   const afterTaxCostOfDebt = i.costOfDebt * (1 - i.taxRate / 100);
   const eW = i.equityWeight / 100;
   const dW = 1 - eW;
   const wacc = eW * costOfEquity + dW * afterTaxCostOfDebt;
-  return { wacc, costOfEquity, afterTaxCostOfDebt, debtWeight: dW * 100 };
+  return { wacc, costOfEquity, afterTaxCostOfDebt, debtWeight: dW * 100, betaUsed };
 };
 
 export interface YearRow {
