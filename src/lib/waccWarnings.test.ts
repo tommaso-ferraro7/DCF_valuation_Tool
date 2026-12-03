@@ -41,4 +41,19 @@ describe("waccWarnings", () => {
   it("gives no warning when the WACC is entered by hand", () => {
     expect(waccWarnings("en", { ...DEFAULT_INPUTS, beta: -1, useWaccDecomposition: false })).toEqual([]);
   });
+
+  it("warns about the default Rf when the cash flows are not in euro", () => {
+    const w = waccWarnings("en", { ...DEFAULT_INPUTS, currency: "USD", financialCurrency: "USD" });
+    expect(w).toEqual([t("en", "warnRfDefault").replace("{code}", "USD")]);
+  });
+
+  it("uses the statements currency when known (ADR: price in USD, statements in EUR)", () => {
+    expect(waccWarnings("en", { ...DEFAULT_INPUTS, currency: "USD", financialCurrency: "EUR" })).toEqual([]);
+    const w = waccWarnings("en", { ...DEFAULT_INPUTS, currency: "EUR", financialCurrency: "GBP" });
+    expect(w).toEqual([t("en", "warnRfDefault").replace("{code}", "GBP")]);
+  });
+
+  it("does not warn once Rf has been changed from 2.5", () => {
+    expect(waccWarnings("en", { ...DEFAULT_INPUTS, currency: "USD", riskFreeRate: 4.2 })).toEqual([]);
+  });
 });

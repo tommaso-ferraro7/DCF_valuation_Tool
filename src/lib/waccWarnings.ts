@@ -1,5 +1,5 @@
 import { calculateWACC, type DCFInputs } from "./dcf";
-import { VALIDATION } from "./constants";
+import { DEFAULT_INPUTS, VALIDATION } from "./constants";
 import { t, type Lang } from "./i18n";
 
 const fill = (text: string, values: Record<string, string>): string =>
@@ -28,6 +28,12 @@ export const waccWarnings = (lang: Lang, i: DCFInputs): string[] => {
         rf: i.riskFreeRate.toFixed(2),
       }));
     }
+  }
+  // The default Rf (2.5%) is meant for the euro. The rate must match the currency of the
+  // cash flows (statements currency when known). Shown only while Rf is still the default.
+  const cashFlowCurrency = i.financialCurrency ?? i.currency;
+  if (i.riskFreeRate === DEFAULT_INPUTS.riskFreeRate && cashFlowCurrency !== "EUR") {
+    out.push(fill(t(lang, "warnRfDefault"), { code: cashFlowCurrency }));
   }
   return out;
 };

@@ -91,6 +91,7 @@ const en: Dict = {
   warnBetaRange: "Beta {beta} is outside the usual 0.3–2.5 range: check the data.",
   warnCostOfEquityLow: "Cost of equity ({re}%) is below the risk-free rate ({rf}%): check beta and equity risk premium.",
   adjustedBeta: "Adjusted beta (Blume)",
+  warnRfDefault: "The risk-free rate of 2.5% is a default meant for the euro: replace it with the 10-year government bond yield in {code}.",
   // Results
   exportClipboard: "Copy Results",
   exportPDF: "Export PDF",
@@ -223,6 +224,7 @@ const de: Dict = {
   warnBetaRange: "Beta {beta} liegt außerhalb des üblichen Bereichs 0,3–2,5: Daten prüfen.",
   warnCostOfEquityLow: "Die Eigenkapitalkosten ({re} %) liegen unter dem risikofreien Zins ({rf} %): Beta und Marktrisikoprämie prüfen.",
   adjustedBeta: "Angepasstes Beta (Blume)",
+  warnRfDefault: "Der risikofreie Zins von 2,5 % ist ein Standardwert für den Euro: durch die Rendite 10-jähriger Staatsanleihen in {code} ersetzen.",
   exportClipboard: "Ergebnisse kopieren",
   exportPDF: "PDF exportieren",
   intrinsicValue: "Innerer Wert / Aktie",
@@ -351,6 +353,7 @@ const it: Dict = {
   warnBetaRange: "Il beta {beta} è fuori dall'intervallo usuale 0,3–2,5: controlla i dati.",
   warnCostOfEquityLow: "Il costo dell'equity ({re}%) è sotto il tasso risk-free ({rf}%): controlla beta e premio per il rischio.",
   adjustedBeta: "Beta aggiustato (Blume)",
+  warnRfDefault: "Il tasso risk-free del 2,5% è un valore di default pensato per l'euro: sostituiscilo con il rendimento dei titoli di Stato a 10 anni in {code}.",
   exportClipboard: "Copia risultati",
   exportPDF: "Esporta PDF",
   intrinsicValue: "Valore intrinseco / azione",
