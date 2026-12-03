@@ -42,16 +42,17 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf (push su origin dopo questo commit). Ultimo commit di codice: 7c47f58.
+- Branch: miglioramenti-dcf (push su origin dopo questo commit). Ultimo commit di codice: 7796aab.
 - Chiusi: punti 1–7, 11, 12, 13, 15. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
 - Verifiche: tsc ✅, build ✅ (type-check di src/ e config), lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (18 test su dcf.ts).
+- Punto 14: jspdf 4.2.1 + autotable 5.0.9 caricati al clic (PDF provato a mano, identico); bundle iniziale 1,101 kB.
 - Prossimo: punto 8 (README).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo (cosa fa, formule, screenshot, come avviarlo).
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
-14. Valutare le vulnerabilità di npm audit. Priorità: prima jspdf + jspdf-autotable (unico rischio nel browser); react-router, vite e vitest rimandati.
+14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 17. FCF base negativo: oggi la crescita costante fa crescere le perdite e Gordon dà un valore terminale negativo. Avviso nell'interfaccia quando baseFCF <= 0; soluzione vera nel modulo FCFF (punto 9) con flussi anno per anno.
 18. Valuta: il PDF e alcune etichette usano "€" fisso anche per titoli in USD (visto su Anthropic). Usare inputs.currency ovunque, PDF compreso.
 19. Debito netto dai dati live: su Anthropic risulta 134,986 M. Verificare nell'edge function quali campi Yahoo compongono net_debt e in che unità.
