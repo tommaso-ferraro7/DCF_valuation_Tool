@@ -9,14 +9,15 @@ import { Label } from "@/components/ui/label";
 import { AlertTriangle, Wifi, WifiOff, Search, Info, ChevronDown, RotateCcw, Calculator } from "lucide-react";
 import { NumInput, TextInput } from "@/components/NumInput";
 import { HelpHint } from "@/components/HelpHint";
-import { calculateWACC } from "@/lib/dcf";
+import { calculateWACC, projectOperating, projectCashFlows } from "@/lib/dcf";
 import type { DCFInputs } from "@/lib/dcf";
 import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
-import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
-import { formatMillions, formatPercent } from "@/lib/formatters";
+import { TOOLTIPS, t, tc, type Lang, type TooltipEntry } from "@/lib/i18n";
+import { formatMillions, formatNumber, formatPercent } from "@/lib/formatters";
 import { currencyMismatchWarning } from "@/lib/currency";
 import { marketWeightWarning } from "@/lib/capitalStructure";
 import { waccWarnings } from "@/lib/waccWarnings";
+import { blockingErrorKey } from "@/lib/noResult";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { applyLiveData, missingNotices, withoutEdited, type MissingField } from "@/lib/liveData";
@@ -54,6 +55,26 @@ const WaccManualInput = ({ value, onChange, disabled }: { value: number; onChang
     />
   );
 };
+// Two inputs for a value that moves in a straight line from year 1 to year 5.
+const RangePair = ({ label, tooltip, start, end, onStart, onEnd }: {
+  label: string;
+  tooltip?: TooltipEntry;
+  start: number;
+  end: number;
+  onStart: (v: number) => void;
+  onEnd: (v: number) => void;
+}) => (
+  <div className="space-y-1.5">
+    <div className="flex items-center justify-between">
+      <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</Label>
+      <HelpHint entry={tooltip} />
+    </div>
+    <div className="grid grid-cols-2 gap-2">
+      <NumInput label="Y1 (%)" value={start} onChange={onStart} />
+      <NumInput label="Y5 (%)" value={end} onChange={onEnd} />
+    </div>
+  </div>
+);
 export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, onCalculate }: Props) => {
   const tt = TOOLTIPS[lang];
   const set = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => setInputs({ ...inputs, [k]: v });
@@ -70,6 +91,14 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   // Fields the last fetch did not receive. Shown only on this page, not saved.
   const [missingFields, setMissingFields] = useState<MissingField[]>([]);
   const [howOpen, setHowOpen] = useState(false);
+  // After a fetch the FCFF operating inputs still belong to the previous company:
+  // remind the user until one of them is edited.
+  const [fcffStale, setFcffStale] = useState(false);
+  const editOperating = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => {
+    set(k, v);
+    setFcffStale(false);
+  };
+  const fcffMode = inputs.valuationMode === "fcff";
 
   // Auto-recompute WACC when CAPM components change
   useEffect(() => {
@@ -81,26 +110,24 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
 
   const waccComp = useMemo(() => calculateWACC(inputs), [inputs]);
 
-  const fcfPreview = useMemo(
-    () =>
-      Array.from({ length: 5 }, (_, i) => ({
-        year: i + 1,
-        fcf: inputs.baseFCF * Math.pow(1 + inputs.fcfGrowthRate / 100, i + 1),
-      })),
-    [inputs.baseFCF, inputs.fcfGrowthRate]
-  );
+  const fcfPreview = useMemo(() => projectCashFlows(inputs).map((fcf, k) => ({ year: k + 1, fcf })), [inputs]);
+  const operatingPreview = useMemo(() => (fcffMode ? projectOperating(inputs) : []), [fcffMode, inputs]);
 
-  const blockingError =
-  inputs.terminalGrowthRate >= inputs.wacc ||
-  inputs.sharesOutstanding <= VALIDATION.SHARES_MIN ||
-  inputs.currentPrice <= VALIDATION.PRICE_MIN;
+  const errorKey = blockingErrorKey(inputs);
+  const blockingError = errorKey !== null;
   const warnings: string[] = [];
   if (inputs.wacc < VALIDATION.WACC_LOW) warnings.push(t(lang, "warnWaccLow"));
   if (inputs.wacc > VALIDATION.WACC_HIGH) warnings.push(t(lang, "warnWaccHigh"));
-  if (inputs.fcfGrowthRate > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
+  if (fcffMode) {
+    if (Math.max(inputs.revenueGrowthStart, inputs.revenueGrowthEnd) > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
+  } else if (inputs.fcfGrowthRate > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
   if (inputs.terminalGrowthRate > VALIDATION.TGR_HIGH) warnings.push(t(lang, "warnTGR"));
-  if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
-  if (inputs.baseFCF <= 0) warnings.push(t(lang, "warnFcfNonPositive"));
+  if (fcffMode) {
+    if (inputs.baseRevenue > 0 && fcfPreview[4].fcf <= 0) warnings.push(t(lang, "warnFcff5NonPositive"));
+  } else {
+    if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
+    if (inputs.baseFCF <= 0) warnings.push(t(lang, "warnFcfNonPositive"));
+  }
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   if (mismatch) warnings.push(mismatch);
   if (inputs.useWaccDecomposition) {
@@ -114,6 +141,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     setFetching(true);
     setFetchError(null);
     setMissingFields([]);
+    setFcffStale(false);
     try {
       const { data, error } = await supabase.functions.invoke("fetch-live-data", {
         body: { ticker: ticker.trim().toUpperCase() },
@@ -124,6 +152,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       const { inputs: next, missing } = applyLiveData(inputs, data);
       setInputs(next);
       setMissingFields(missing);
+      setFcffStale(true);
       setLastFetched(ticker.trim().toUpperCase());
       toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
     } catch (e) {
@@ -197,6 +226,12 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                   </div>
                 ),
               )}
+            {fetchError === null && fcffMode && fcffStale && lastFetched && (
+              <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                <span className="text-xs">{t(lang, "fcffManualInputs").replace("{ticker}", lastFetched)}</span>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -259,23 +294,87 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
             <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardFCF")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <NumInput label={tc(lang, "baseFCF", inputs.currency)} value={inputs.baseFCF} onChange={(v) => edit("baseFCF", v)} tooltip={tt.baseFCF} />
-            <NumInput label={t(lang, "fcfGrowthRate")} value={inputs.fcfGrowthRate} onChange={(v) => set("fcfGrowthRate", v)} step={0.1} tooltip={tt.fcfGrowthRate} />
-            <div className="border border-border rounded-sm overflow-hidden">
-              <div className="bg-muted/50 px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
-                {tc(lang, "fcfPreview", inputs.currency)}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "fcffMode")}</Label>
+                  <HelpHint entry={tt.valuationMode} />
+                </div>
+                <Switch checked={fcffMode} onCheckedChange={(v) => set("valuationMode", v ? "fcff" : "simple")} />
               </div>
-              <table className="w-full text-xs font-mono-fin">
-                <tbody>
-                  {fcfPreview.map((r) => (
-                    <tr key={r.year} className="border-t border-border">
-                      <td className="px-3 py-1.5 text-muted-foreground">Y{r.year}</td>
-                      <td className="px-3 py-1.5 text-right">{formatMillions(r.fcf, 0, inputs.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <p className="text-[10px] text-muted-foreground">{fcffMode ? t(lang, "fcffModeOn") : t(lang, "fcffModeOff")}</p>
             </div>
+            {fcffMode ? (
+              <>
+                <NumInput label={tc(lang, "baseRevenue", inputs.currency)} value={inputs.baseRevenue} onChange={(v) => editOperating("baseRevenue", v)} tooltip={tt.baseRevenue} />
+                <RangePair
+                  label={t(lang, "revenueGrowth")}
+                  tooltip={tt.revenueGrowth}
+                  start={inputs.revenueGrowthStart}
+                  end={inputs.revenueGrowthEnd}
+                  onStart={(v) => editOperating("revenueGrowthStart", v)}
+                  onEnd={(v) => editOperating("revenueGrowthEnd", v)}
+                />
+                <RangePair
+                  label={t(lang, "ebitMargin")}
+                  tooltip={tt.ebitMargin}
+                  start={inputs.ebitMarginStart}
+                  end={inputs.ebitMarginEnd}
+                  onStart={(v) => editOperating("ebitMarginStart", v)}
+                  onEnd={(v) => editOperating("ebitMarginEnd", v)}
+                />
+                <NumInput label={t(lang, "daPct")} value={inputs.daPctRevenue} onChange={(v) => editOperating("daPctRevenue", v)} tooltip={tt.daPct} />
+                <NumInput label={t(lang, "capexPct")} value={inputs.capexPctRevenue} onChange={(v) => editOperating("capexPctRevenue", v)} tooltip={tt.capexPct} />
+                <NumInput label={t(lang, "nwcPct")} value={inputs.nwcPctRevenue} onChange={(v) => editOperating("nwcPctRevenue", v)} tooltip={tt.nwcPct} />
+                <NumInput label={t(lang, "taxRate")} value={inputs.taxRate} onChange={(v) => set("taxRate", v)} tooltip={tt.taxRate} helper={t(lang, "fcffTaxHelp")} />
+                <p className="text-[10px] text-muted-foreground">{t(lang, "fcffTaxNote")}</p>
+                <div className="border border-border rounded-sm overflow-hidden">
+                  <div className="bg-muted/50 px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
+                    {tc(lang, "fcffPreview", inputs.currency)}
+                  </div>
+                  <table className="w-full text-xs font-mono-fin">
+                    <thead>
+                      <tr className="text-[10px] text-muted-foreground">
+                        <th className="px-3 py-1 text-left font-medium"></th>
+                        <th className="px-2 py-1 text-right font-medium">{t(lang, "revenueShort")}</th>
+                        <th className="px-2 py-1 text-right font-medium">EBIT</th>
+                        <th className="px-3 py-1 text-right font-medium">FCFF</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {operatingPreview.map((r) => (
+                        <tr key={r.year} className="border-t border-border">
+                          <td className="px-3 py-1.5 text-muted-foreground">Y{r.year}</td>
+                          <td className="px-2 py-1.5 text-right">{formatNumber(r.revenue, 0)}</td>
+                          <td className="px-2 py-1.5 text-right">{formatNumber(r.ebit, 0)}</td>
+                          <td className="px-3 py-1.5 text-right">{formatNumber(r.fcff, 0)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <>
+                <NumInput label={tc(lang, "baseFCF", inputs.currency)} value={inputs.baseFCF} onChange={(v) => edit("baseFCF", v)} tooltip={tt.baseFCF} />
+                <NumInput label={t(lang, "fcfGrowthRate")} value={inputs.fcfGrowthRate} onChange={(v) => set("fcfGrowthRate", v)} step={0.1} tooltip={tt.fcfGrowthRate} />
+                <div className="border border-border rounded-sm overflow-hidden">
+                  <div className="bg-muted/50 px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
+                    {tc(lang, "fcfPreview", inputs.currency)}
+                  </div>
+                  <table className="w-full text-xs font-mono-fin">
+                    <tbody>
+                      {fcfPreview.map((r) => (
+                        <tr key={r.year} className="border-t border-border">
+                          <td className="px-3 py-1.5 text-muted-foreground">Y{r.year}</td>
+                          <td className="px-3 py-1.5 text-right">{formatMillions(r.fcf, 0, inputs.currency)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -400,7 +499,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
         <div className="rounded-sm border border-destructive bg-destructive/10 px-4 py-2.5 flex items-center gap-2 text-destructive">
           <AlertTriangle strokeWidth={1.5} className="h-4 w-4" />
           <span className="text-sm font-medium">
-            {inputs.terminalGrowthRate >= inputs.wacc ? t(lang, "errTGR") : t(lang, "errInvalidInputs")}
+            {errorKey && t(lang, errorKey)}
           </span>
         </div>
       )}
@@ -412,7 +511,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       ))}
 
       <div className="flex items-center justify-between gap-3 pt-2">
-        <Button variant="outline" className="rounded-sm" onClick={() => { setInputs(DEFAULT_INPUTS); setMissingFields([]); }}>
+        <Button variant="outline" className="rounded-sm" onClick={() => { setInputs(DEFAULT_INPUTS); setMissingFields([]); setFcffStale(false); }}>
           <RotateCcw strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
           {t(lang, "reset")}
         </Button>
