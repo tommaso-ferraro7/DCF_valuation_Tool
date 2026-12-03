@@ -59,6 +59,7 @@
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
 25. CI: type-check dell'edge function (deno check con setup-deno nella GitHub Action) e aggiornare actions/checkout e actions/setup-node alla versione che usa Node 24 (avviso di GitHub: Node 20 deprecato).
 26. Edge function, al prossimo deploy: se Yahoo non manda il settore, mandare un valore vuoto invece di "Industrials" (parse.ts), così il sito può elencarlo tra i campi non arrivati (punto 24).
+27. Precompilare ricavi e margine operativo in modalità FCFF da Yahoo (financialData.totalRevenue, operatingMargins), al prossimo deploy della funzione.
 
 ## Architettura, comandi e gotchas
 
