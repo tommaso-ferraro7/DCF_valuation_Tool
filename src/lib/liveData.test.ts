@@ -102,6 +102,15 @@ describe("applyLiveData", () => {
     expect(inputs.equityWeight).toBe(71.4);
   });
 
+  it("lists a missing industry and shows the Industrials fallback in the dropdown", () => {
+    const { industry: _i, ...rest } = full;
+    const { inputs, missing } = applyLiveData({ ...DEFAULT_INPUTS, industry: "Healthcare" }, rest);
+    expect(inputs.industry).toBe("Industrials"); // not the previous company's Healthcare
+    expect(missing).toEqual(["daEstimated", "industry"]);
+    // Blank text from Yahoo counts as missing too.
+    expect(applyLiveData(DEFAULT_INPUTS, { ...full, industry: " " }).missing).toContain("industry");
+  });
+
   it("treats non-numeric values as missing", () => {
     const data = { ...full, beta: null, free_cash_flow: Number.NaN } as unknown as LiveData;
     const { missing } = applyLiveData(DEFAULT_INPUTS, data);
@@ -119,6 +128,10 @@ describe("withoutEdited", () => {
 
   it("removes the gross-debt note when the equity weight is edited", () => {
     expect(withoutEdited(all, "equityWeight")).not.toContain("totalDebt");
+  });
+
+  it("removes the industry notice when the industry is chosen by hand", () => {
+    expect(withoutEdited(["beta", "industry"], "industry")).toEqual(["beta"]);
   });
 
   it("leaves the list unchanged for other fields", () => {
@@ -140,6 +153,13 @@ describe("missingNotices", () => {
     expect(n.map((x) => x.key)).toEqual(["currency"]);
     expect(n[0].text).toBe("Price currency not received from Yahoo: the previous one (EUR) was kept. Check that it is right.");
     expect(n[0].text).not.toContain("Placeholder");
+  });
+
+  it("shows the missing-industry notice in both modes, not in the placeholder list", () => {
+    for (const fcff of [false, true]) {
+      const n = missingNotices("en", ["industry"], "USD", fcff);
+      expect(n).toEqual([{ key: "industry", level: "warning", text: "Industry not received from Yahoo: set to Industrials. Choose the right one." }]);
+    }
   });
 
   it("lists placeholders and the currency separately when both are missing", () => {

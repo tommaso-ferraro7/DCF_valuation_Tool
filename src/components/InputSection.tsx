@@ -278,7 +278,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "industry")}</Label>
                 <HelpHint entry={tt.industry} />
               </div>
-              <Select value={inputs.industry} onValueChange={(v) => set("industry", v)}>
+              <Select value={inputs.industry} onValueChange={(v) => edit("industry", v)}>
                 <SelectTrigger className="rounded-sm h-9"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-sm">
                   {INDUSTRY_KEYS.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}

@@ -29,7 +29,7 @@ export interface LiveData {
  */
 export type MissingField =
   | "currentPrice" | "currency" | "sharesOutstanding" | "baseFCF" | "netDebt" | "beta" | "totalDebt"
-  | "baseRevenue" | "ebitMargin" | "daPctRevenue" | "daEstimated";
+  | "baseRevenue" | "ebitMargin" | "daPctRevenue" | "daEstimated" | "industry";
 
 // Fields used only by the operating (FCFF) model: their notices are shown only in that mode.
 const FCFF_FIELDS: MissingField[] = ["baseRevenue", "ebitMargin", "daPctRevenue", "daEstimated"];
@@ -123,6 +123,11 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
   const totalDebt = num(data.total_debt);
   if (totalDebt === undefined) missing.push("totalDebt");
 
+  // No industry from Yahoo: the dropdown needs a value, so the mapper's fallback
+  // (Industrials) is shown, and the field is listed so the user picks the right one.
+  const rawIndustry = str(data.industry);
+  if (rawIndustry === undefined) missing.push("industry");
+
   // Equity weight from market values (E = price × shares, D = gross debt),
   // only when price and debt are in the same currency; otherwise the 70% default.
   const marketWeight = marketEquityWeight({
@@ -142,7 +147,7 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
       financialCurrency,
       sharesOutstanding,
       baseFCF,
-      industry: mapYahooIndustry(str(data.industry) ?? null),
+      industry: mapYahooIndustry(rawIndustry ?? null),
       netDebt,
       beta,
       equityWeight: marketWeight ?? DEFAULT_INPUTS.equityWeight,
@@ -165,6 +170,7 @@ export const withoutEdited = (missing: MissingField[], edited: keyof DCFInputs):
     edited === "equityWeight" ? ["totalDebt"]
     : edited === "ebitMarginStart" || edited === "ebitMarginEnd" ? ["ebitMargin"]
     : edited === "daPctRevenue" ? ["daPctRevenue", "daEstimated"]
+    : edited === "industry" ? ["industry"]
     : (Object.prototype.hasOwnProperty.call(MISSING_PLACEHOLDERS, edited) ? [edited as MissingField] : []);
   return cleared.some((f) => missing.includes(f)) ? missing.filter((f) => !cleared.includes(f)) : missing;
 };
@@ -182,7 +188,7 @@ const LISTED: { field: Exclude<PlaceholderField, "netDebt"> | "ebitMargin"; labe
 ];
 
 export interface MissingNotice {
-  key: "netDebt" | "placeholders" | "currency" | "totalDebt" | "daEstimated";
+  key: "netDebt" | "placeholders" | "currency" | "totalDebt" | "industry" | "daEstimated";
   level: "danger" | "warning";
   text: string;
 }
@@ -217,6 +223,7 @@ export const missingNotices = (lang: Lang, all: MissingField[], currency: string
     out.push({ key: "currency", level: "warning", text: t(lang, "missingCurrency").replace("{code}", currency) });
   }
   if (missing.includes("totalDebt")) out.push({ key: "totalDebt", level: "warning", text: t(lang, "missingTotalDebt") });
+  if (missing.includes("industry")) out.push({ key: "industry", level: "warning", text: t(lang, "missingIndustry") });
   if (missing.includes("daEstimated")) out.push({ key: "daEstimated", level: "warning", text: t(lang, "estimatedDa") });
   return out;
 };
