@@ -10,6 +10,7 @@ import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/l
 import { t, tc, type Lang } from "@/lib/i18n";
 import { noResultMessage } from "@/lib/noResult";
 import { waterfallRows, type WaterfallRow } from "@/lib/waterfall";
+import { pvSplit } from "@/lib/pvSplit";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -43,14 +44,9 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
   // Name of the projected cash flow in the chart texts.
   const flow = result?.valuationMode === "fcff" ? "FCFF" : "FCF";
 
+  // Years only: the TV is shown in the split bar above, so it no longer flattens these bars.
   const pvData = useMemo(
-    () =>
-      result
-        ? [
-            ...result.rows.map((r) => ({ name: `Y${r.year}`, value: r.pvFCF, type: "fcf" as const })),
-            { name: "TV", value: result.pvTerminalValue, type: "tv" as const },
-          ]
-        : [],
+    () => (result ? result.rows.map((r) => ({ name: `Y${r.year}`, value: r.pvFCF })) : []),
     [result]
   );
   const grid = useMemo(() => generateSensitivityGrid(inputs), [inputs]);
@@ -64,6 +60,11 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
     );
   }
   const tvPct = (result.pvTerminalValue / result.enterpriseValue) * 100;
+  const split = pvSplit(result);
+  const splitParts = [
+    { key: "flows", label: t(lang, "legendPvFlows").replace("{flow}", flow), value: split.flows, pct: split.flowsPct, color: "bg-chart-1" },
+    { key: "tv", label: t(lang, "legendPvTv"), value: split.tv, pct: split.tvPct, color: "bg-chart-4" },
+  ];
   const flatVals = grid.flat().map((c) => c.intrinsicValue).filter((v): v is number => v !== null);
   const minV = flatVals.length ? Math.min(...flatVals) : 0;
   const maxV = flatVals.length ? Math.max(...flatVals) : 0;
@@ -84,7 +85,35 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
               .replace("{pct}", tvPct.toFixed(1))
               .replace("{limit}", String(VALIDATION.TV_SHARE_HIGH))}
           />
-          <ResponsiveContainer width="100%" height={280}>
+          {split.flowsPct !== null ? (
+            <div
+              className="flex h-6 w-full overflow-hidden rounded-sm border border-border"
+              role="img"
+              aria-label={splitParts.map((p) => `${p.label}: ${formatPercent(p.pct ?? 0, 1)}`).join(", ")}
+            >
+              {splitParts.map((p) => (
+                <div key={p.key} className={p.color} style={{ width: `${p.pct}%` }} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-amber-700 dark:text-amber-400">{t(lang, "pvSplitNA")}</p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs pt-2">
+            {splitParts.map((p) => (
+              <div key={p.key} className="flex items-center gap-1.5">
+                <span className={cn("w-3 h-3 shrink-0", p.color)} />
+                <span className="text-muted-foreground">{p.label}</span>
+                <span className="ml-auto font-mono-fin">
+                  {formatBillions(p.value, 2, currency)}
+                  {p.pct !== null && <span className="text-muted-foreground"> · {formatPercent(p.pct, 1)}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold pt-5 pb-1">
+            {t(lang, "pvByYear").replace("{flow}", flow)}
+          </div>
+          <ResponsiveContainer width="100%" height={200}>
             <BarChart data={pvData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} vertical={false} />
               <XAxis dataKey="name" tick={TICK} stroke="hsl(var(--muted-foreground))" />
@@ -94,17 +123,9 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
                 formatter={(v: number) => formatBillions(v, 2, currency)}
                 cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
               />
-              <Bar dataKey="value" radius={[2, 2, 0, 0]}>
-                {pvData.map((d, i) => (
-                  <Cell key={i} fill={d.type === "tv" ? "hsl(var(--chart-4))" : "hsl(var(--chart-1))"} />
-                ))}
-              </Bar>
+              <Bar dataKey="value" radius={[2, 2, 0, 0]} fill="hsl(var(--chart-1))" />
             </BarChart>
           </ResponsiveContainer>
-          <div className="flex gap-4 justify-center text-xs text-muted-foreground pt-2">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-1" /> {t(lang, "legendPvFlows").replace("{flow}", flow)}</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-4" /> {t(lang, "legendPvTv")}</span>
-          </div>
         </CardContent>
       </Card>
 
