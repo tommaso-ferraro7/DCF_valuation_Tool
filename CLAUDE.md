@@ -42,11 +42,11 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (push di tutti e due). Ultimo commit di codice: b2a8233. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
-- Chiusi: punti 1–7, 11, 12, 13, 15, 18. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (39 test: dcf, formatters, i18n, currency).
-- Punto 18 (2026-12-03): valuta da inputs.currency ovunque (PDF con codice ISO), pence GBp/ZAc/ILA ÷ 100, avviso valute diverse (Input, Results, PDF). Edge function v5 pubblicata a mano con financial_currency; provato in locale su SHEL.L, ASML (avviso), AAPL, 7203.T (nessun avviso).
-- Prossimo: da scegliere tra 17, 19, 22, 9 (README per ultimo).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (punti 19 e 22; push di tutti e due). Ultimo commit di codice: 6ec9ee7. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–7, 11, 12, 13, 15, 18, 19, 22. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (67 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, edge function parse.ts).
+- Punti 19 e 22 (2026-12-03): edge function v7 (parse.ts puro), net_debt = totalDebt − totalCash di Yahoo (ultimo trimestre; prima cassa = 0 → debito lordo), nuovi total_debt/total_cash; peso equity di mercato E/(E+D) solo con valute uguali (altrimenti 70% + avviso); beta di Blume opzionale (spento); avvisi su beta, Re < Rf, Rf 2.5 fuori dall'euro. Provato in locale su AAPL, ASML, SHEL.L (con Blume).
+- Prossimo: da scegliere tra 17, 24, 25, 9 (README per ultimo).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
@@ -56,13 +56,11 @@
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 17. FCF base negativo: oggi la crescita costante fa crescere le perdite e Gordon dà un valore terminale negativo. Avviso nell'interfaccia quando baseFCF <= 0; soluzione vera nel modulo FCFF (punto 9) con flussi anno per anno.
-19. Debito netto dai dati live: su Anthropic risulta 134,986 M. Verificare nell'edge function quali campi Yahoo compongono net_debt e in che unità.
 20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
-22. WACC con dati live (visto su SHEL.L: beta Yahoo -0.248 → costo dell'equity 1.14% sotto Rf, WACC 1.58%, calcolo bloccato da TGR >= WACC senza dire che la causa è il beta): (a) avviso se il beta live è negativo o fuori da 0.3–2.5, e se il costo dell'equity è sotto Rf; (b) peso dell'equity a valori di mercato invece del 70% fisso; (c) Rf che dipende dal mercato, o almeno un avviso che 2.5% è un default.
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
 24. Fetch con campi mancanti (es. ANT senza beta e FCF): oggi restano i valori dell'azienda precedente senza avviso. Va segnalato quali campi non sono arrivati.
-25. Type-check dell'edge function in CI (deno check con setup-deno nella GitHub Action).
+25. CI: type-check dell'edge function (deno check con setup-deno nella GitHub Action) e aggiornare actions/checkout e actions/setup-node alla versione che usa Node 24 (avviso di GitHub: Node 20 deprecato).
 
 ## Architettura, comandi e gotchas
 
