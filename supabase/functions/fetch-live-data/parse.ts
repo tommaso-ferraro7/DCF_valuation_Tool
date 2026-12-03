@@ -1,0 +1,108 @@
+/**
+ * Pure parsing of Yahoo Finance quoteSummary data (no Deno or network APIs),
+ * so it can be unit-tested with Vitest. Used by index.ts.
+ *
+ * All monetary outputs are in millions. Debt, cash, net debt and FCF are in the
+ * statements currency (financial_currency); the price is in the quote currency.
+ */
+
+export interface FetchResult {
+  success: boolean;
+  error?: string;
+  company_name?: string;
+  current_price?: number;
+  shares_outstanding?: number; // millions
+  free_cash_flow?: number;     // millions
+  industry?: string;
+  market_cap?: number;         // millions
+  currency?: string;          // currency of the share price (e.g. "USD", "GBp")
+  financial_currency?: string; // currency of the financial statements (FCF, debt, cash)
+  total_debt?: number;         // millions, Yahoo financialData.totalDebt (latest quarter)
+  total_cash?: number;         // millions, Yahoo financialData.totalCash (latest quarter)
+  net_debt?: number;           // millions, total_debt − total_cash
+  beta?: number;
+}
+
+type Obj = Record<string, unknown>;
+
+/**
+ * Extract a raw numeric value from Yahoo Finance's typical response shapes:
+ *   { raw: 123.45, fmt: "123.45" }  OR  just a plain number.
+ */
+export const num = (v: unknown): number | undefined => {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (v && typeof v === "object" && "raw" in (v as Obj)) {
+    const raw = (v as { raw: unknown }).raw;
+    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  }
+  return undefined;
+};
+
+const toMillions = (v: number | undefined): number | undefined =>
+  v !== undefined ? v / 1_000_000 : undefined;
+
+/**
+ * Net debt = financialData.totalDebt − financialData.totalCash (latest quarter).
+ * Both values are required: if one is missing the result is undefined, never a
+ * value with cash silently set to 0.
+ * (Yahoo's balanceSheetHistory module only returns dates since late 2024, so it is not used.)
+ */
+export const netDebtFrom = (finData: Obj): number | undefined => {
+  const debt = num(finData.totalDebt);
+  const cash = num(finData.totalCash);
+  if (debt === undefined || cash === undefined) return undefined;
+  return debt - cash;
+};
+
+/**
+ * Build the response fields from the first quoteSummary result.
+ * chartMeta (from the chart endpoint) is only a fallback for the price.
+ */
+export const parseQuoteSummary = (
+  result0: Obj,
+  ticker: string,
+  chartMeta?: Obj,
+): FetchResult => {
+  const price      = (result0.price                ?? {}) as Obj;
+  const summDetail = (result0.summaryDetail        ?? {}) as Obj;
+  const keyStats   = (result0.defaultKeyStatistics ?? {}) as Obj;
+  const profile    = (result0.summaryProfile       ?? {}) as Obj;
+  const finData    = (result0.financialData        ?? {}) as Obj;
+  const cfHist     = (result0.cashflowStatementHistory as { cashflowStatements?: unknown[] })?.cashflowStatements ?? [];
+
+  // Current price
+  const currentPrice =
+    num(price.regularMarketPrice) ??
+    num(finData.currentPrice) ??
+    num(summDetail.previousClose) ??
+    num(chartMeta?.regularMarketPrice) ??
+    num(chartMeta?.chartPreviousClose);
+
+  const sharesOut = num(keyStats.sharesOutstanding) ?? num(price.sharesOutstanding);
+  const marketCap = num(price.marketCap) ?? num(summDetail.marketCap);
+
+  // Free cash flow: prefer financialData.freeCashflow, else derive from CF stmt
+  let fcf = num(finData.freeCashflow);
+  if (fcf === undefined && cfHist.length > 0) {
+    const latest = cfHist[0] as Obj;
+    const ocf   = num(latest.totalCashFromOperatingActivities);
+    const capex = num(latest.capitalExpenditures) ?? 0; // usually negative
+    if (ocf !== undefined) fcf = ocf + capex;
+  }
+
+  return {
+    success:            true,
+    company_name:       (price.longName || price.shortName || ticker) as string,
+    current_price:      currentPrice,
+    shares_outstanding: toMillions(sharesOut),
+    free_cash_flow:     toMillions(fcf),
+    industry:           (profile.industry || profile.sector || "Industrials") as string,
+    market_cap:         toMillions(marketCap),
+    currency:           price.currency as string | undefined,
+    financial_currency: finData.financialCurrency as string | undefined,
+    total_debt:         toMillions(num(finData.totalDebt)),
+    total_cash:         toMillions(num(finData.totalCash)),
+    net_debt:           toMillions(netDebtFrom(finData)),
+    beta:               num(keyStats.beta) ?? num(summDetail.beta),
+  };
+};

@@ -10,6 +10,8 @@
  * Without this the API returns an empty result set → "No data for X".
  */
 
+import { type FetchResult, parseQuoteSummary } from "./parse.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -17,39 +19,11 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-interface FetchResult {
-  success: boolean;
-  error?: string;
-  company_name?: string;
-  current_price?: number;
-  shares_outstanding?: number; // millions
-  free_cash_flow?: number;     // millions
-  industry?: string;
-  market_cap?: number;         // millions
-  currency?: string;          // currency of the share price (e.g. "USD", "GBp")
-  financial_currency?: string; // currency of the financial statements (FCF, net debt)
-  net_debt?: number;           // millions
-  beta?: number;
-}
-
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Extract a raw numeric value from Yahoo Finance's typical response shapes:
- *   { raw: 123.45, fmt: "123.45" }  OR  just a plain number.
- */
-const num = (v: unknown): number | undefined => {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (v && typeof v === "object" && "raw" in (v as Record<string, unknown>)) {
-    const raw = (v as { raw: unknown }).raw;
-    if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-  }
-  return undefined;
-};
 
 /**
  * Extract all Set-Cookie values and reassemble them into a single Cookie
@@ -156,7 +130,6 @@ Deno.serve(async (req) => {
       "summaryProfile",
       "financialData",
       "cashflowStatementHistory",
-      "balanceSheetHistory",
     ].join(",");
 
     const encodedTicker = encodeURIComponent(ticker);
@@ -188,68 +161,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── Parse fields ────────────────────────────────────────────────────────
-    const price        = (result0.price          ?? {}) as Record<string, unknown>;
-    const summDetail   = (result0.summaryDetail  ?? {}) as Record<string, unknown>;
-    const keyStats     = (result0.defaultKeyStatistics ?? {}) as Record<string, unknown>;
-    const profile      = (result0.summaryProfile ?? {}) as Record<string, unknown>;
-    const finData      = (result0.financialData  ?? {}) as Record<string, unknown>;
-    const cfHist       = (result0.cashflowStatementHistory as { cashflowStatements?: unknown[] })?.cashflowStatements ?? [];
-    const bsHist       = (result0.balanceSheetHistory     as { balanceSheetStatements?: unknown[] })?.balanceSheetStatements ?? [];
-
-    // Current price
-    let currentPrice =
-      num(price.regularMarketPrice) ??
-      num(finData.currentPrice) ??
-      num(summDetail.previousClose);
-
-    if (currentPrice === undefined && chartJson.status === "fulfilled") {
-      const chartData = chartJson.value as { chart?: { result?: Array<{ meta?: Record<string, unknown> }> } };
-      const meta = chartData?.chart?.result?.[0]?.meta;
-      currentPrice =
-        num(meta?.regularMarketPrice) ??
-        num(meta?.chartPreviousClose);
-    }
-
-    const sharesOut = num(keyStats.sharesOutstanding) ?? num(price.sharesOutstanding);
-    const marketCap = num(price.marketCap) ?? num(summDetail.marketCap);
-
-    // Free cash flow: prefer financialData.freeCashflow, else derive from CF stmt
-    let fcf = num(finData.freeCashflow);
-    if (fcf === undefined && cfHist.length > 0) {
-      const latest = cfHist[0] as Record<string, unknown>;
-      const ocf   = num(latest.totalCashFromOperatingActivities);
-      const capex = num(latest.capitalExpenditures) ?? 0; // usually negative
-      if (ocf !== undefined) fcf = ocf + capex;
-    }
-
-    // Net debt from latest balance sheet
-    let netDebt: number | undefined;
-    if (bsHist.length > 0) {
-      const latest    = bsHist[0] as Record<string, unknown>;
-      const totalDebt = num(finData.totalDebt) ??
-        ((num(latest.shortLongTermDebt) ?? 0) + (num(latest.longTermDebt) ?? 0));
-      const cash      = num(latest.cash) ?? num(latest.shortTermInvestments) ?? 0;
-      netDebt = totalDebt - cash;
-    } else {
-      const totalDebt = num(finData.totalDebt);
-      const cash      = num(finData.totalCash);
-      if (totalDebt !== undefined && cash !== undefined) netDebt = totalDebt - cash;
-    }
-
-    const output: FetchResult = {
-      success:            true,
-      company_name:       (price.longName || price.shortName || ticker) as string,
-      current_price:      currentPrice,
-      shares_outstanding: sharesOut !== undefined ? sharesOut / 1_000_000 : undefined,
-      free_cash_flow:     fcf       !== undefined ? fcf / 1_000_000       : undefined,
-      industry:           (profile.industry || profile.sector || "Industrials") as string,
-      market_cap:         marketCap !== undefined ? marketCap / 1_000_000  : undefined,
-      currency:           price.currency as string | undefined,
-      financial_currency: finData.financialCurrency as string | undefined,
-      net_debt:           netDebt !== undefined ? netDebt / 1_000_000     : undefined,
-      beta:               num(keyStats.beta) ?? num(summDetail.beta),
-    };
+    // ── Parse fields (pure logic in parse.ts) ──────────────────────────────
+    const chartMeta = chartJson.status === "fulfilled"
+      ? (chartJson.value as { chart?: { result?: Array<{ meta?: Record<string, unknown> }> } })
+          ?.chart?.result?.[0]?.meta
+      : undefined;
+    const output: FetchResult = parseQuoteSummary(result0, ticker, chartMeta);
 
     return jsonResponse(output);
   } catch (err) {

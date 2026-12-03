@@ -61,6 +61,7 @@
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 22. WACC con dati live (visto su SHEL.L: beta Yahoo -0.248 → costo dell'equity 1.14% sotto Rf, WACC 1.58%, calcolo bloccato da TGR >= WACC senza dire che la causa è il beta): (a) avviso se il beta live è negativo o fuori da 0.3–2.5, e se il costo dell'equity è sotto Rf; (b) peso dell'equity a valori di mercato invece del 70% fisso; (c) Rf che dipende dal mercato, o almeno un avviso che 2.5% è un default.
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
+24. Fetch con campi mancanti (es. ANT senza beta e FCF): oggi restano i valori dell'azienda precedente senza avviso. Va segnalato quali campi non sono arrivati.
 
 ## Architettura, comandi e gotchas
 
@@ -86,7 +87,7 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Unit tests for the DCF engine are in `src/lib/dcf.test.ts` (expected values computed independently, with the calculation in comments).
 - npm is the only package manager (`package-lock.json`); bun lockfiles were removed.
 - `.env` is not tracked: copy `.env.example` to `.env` and fill in the values locally. On Vercel, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set for Production and Preview (verified 2026-12-02).
-- **Edge function deploy is manual:** pushing to GitHub or deploying on Vercel does NOT update it. From the repo root: `supabase functions deploy fetch-live-data --project-ref rvjpxkxpjahuzlltoeqj --no-verify-jwt --use-api` (Supabase project "DCF valuation tool", the one in `VITE_SUPABASE_URL`; CLI already logged in). It changes the function used by the live CV site immediately, so only additive changes, and only with OK. Check afterwards with `supabase functions list --project-ref rvjpxkxpjahuzlltoeqj` (v5 = 2026-12-03, adds `financial_currency`). The old Lovable project `lryxqkzrnaqhmeylypwn` is not accessible (403).
+- **Edge function deploy is manual:** pushing to GitHub or deploying on Vercel does NOT update it. From the repo root: `supabase functions deploy fetch-live-data --project-ref rvjpxkxpjahuzlltoeqj --no-verify-jwt --use-api` (Supabase project "DCF valuation tool", the one in `VITE_SUPABASE_URL`; CLI already logged in). It changes the function used by the live CV site immediately, so only additive changes, and only with OK. Check afterwards with `supabase functions list --project-ref rvjpxkxpjahuzlltoeqj` (v5 = 2026-12-03, adds `financial_currency`). Deploying ANY other function in the project (e.g. a temporary check function) also bumps the version number of `fetch-live-data` (v6 on 2026-12-03 with identical code): to check what is really live, download it to a scratch folder with `supabase functions download fetch-live-data --project-ref rvjpxkxpjahuzlltoeqj --use-api --workdir <scratch>` and diff it with the repo. The old Lovable project `lryxqkzrnaqhmeylypwn` is not accessible (403).
 - Path alias `@/` → `src/`.
 
 ### Architecture
