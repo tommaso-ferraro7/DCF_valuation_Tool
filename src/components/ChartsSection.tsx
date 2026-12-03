@@ -6,6 +6,7 @@ import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { generateSensitivityGrid, getSensitivityColor } from "@/lib/dcf";
 import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
 import { t, tc, type Lang } from "@/lib/i18n";
+import { noResultMessage } from "@/lib/noResult";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -66,7 +67,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
   if (!result) {
     return (
       <div className="text-sm text-muted-foreground p-8 text-center border border-dashed border-border rounded-sm">
-        Run a calculation to view charts.
+        {noResultMessage(lang, inputs)}
       </div>
     );
   }
@@ -153,8 +154,9 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
                           getSensitivityColor(c.diffPct),
                           c.isBase && "ring-2 ring-primary ring-inset"
                         )}
+                        title={c.intrinsicValue === null ? t(lang, "sensNoValue") : undefined}
                       >
-                        {c.intrinsicValue !== null ? formatCurrency(c.intrinsicValue, 1, currency) : "N/A"}
+                        {c.intrinsicValue !== null ? formatCurrency(c.intrinsicValue, 1, currency) : "—"}
                       </td>
                     ))}
                   </tr>

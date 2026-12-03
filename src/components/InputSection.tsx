@@ -128,16 +128,16 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
         body: { ticker: ticker.trim().toUpperCase() },
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Fetch failed");
+      // The technical detail (from Supabase or Yahoo, in English) is shown under the translated message.
+      if (!data?.success) throw new Error(data?.error || "");
       const { inputs: next, missing } = applyLiveData(inputs, data);
       setInputs(next);
       setMissingFields(missing);
       setLastFetched(ticker.trim().toUpperCase());
       toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : t(lang, "fetchError");
-      setFetchError(msg);
-      toast.error(msg);
+      setFetchError(e instanceof Error ? e.message : "");
+      toast.error(t(lang, "fetchError"));
     } finally {
       setFetching(false);
     }
@@ -183,17 +183,22 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 {t(lang, "fetch")}
               </Button>
             </div>
-            {lastFetched && !fetchError && (
+            {lastFetched && fetchError === null && (
               <div className="text-xs text-success font-mono-fin">✓ {t(lang, "fetchedFor")} {lastFetched}</div>
             )}
-            {fetchError && <div className="text-xs text-destructive">{fetchError}</div>}
-            {!fetchError && missingFields.includes("netDebt") && (
+            {fetchError !== null && (
+              <div className="text-xs text-destructive">
+                {t(lang, "fetchError")}
+                {fetchError && <div className="text-[10px] opacity-80 font-mono-fin mt-0.5">{fetchError}</div>}
+              </div>
+            )}
+            {fetchError === null && missingFields.includes("netDebt") && (
               <div className="rounded-sm border border-destructive bg-destructive/10 px-3 py-2 flex items-center gap-2 text-destructive">
                 <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
                 <span className="text-sm font-medium">{t(lang, "missingNetDebt")}</span>
               </div>
             )}
-            {!fetchError && missingListed.length > 0 && (
+            {fetchError === null && missingListed.length > 0 && (
               <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
                 <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
                 <span className="text-xs">
@@ -201,7 +206,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 </span>
               </div>
             )}
-            {!fetchError && missingFields.includes("totalDebt") && (
+            {fetchError === null && missingFields.includes("totalDebt") && (
               <div className="text-xs text-amber-700 dark:text-amber-400">{t(lang, "missingTotalDebt")}</div>
             )}
           </CardContent>

@@ -7,6 +7,7 @@ import { formatCurrency, formatMillions, formatNumber, formatPercent } from "@/l
 import { t, tc, type Lang } from "@/lib/i18n";
 import { exportPDF, exportResultsToClipboard } from "@/lib/pdfExport";
 import { currencyMismatchWarning } from "@/lib/currency";
+import { noResultMessage } from "@/lib/noResult";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
   if (!result) {
     return (
       <div className="text-sm text-muted-foreground p-8 text-center border border-dashed border-border rounded-sm">
-        Run a calculation to see results.
+        {noResultMessage(lang, inputs)}
       </div>
     );
   }
@@ -49,7 +50,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
             className="rounded-sm"
             onClick={async () => {
               await exportResultsToClipboard(inputs, result);
-              toast.success("Copied to clipboard");
+              toast.success(t(lang, "copiedToClipboard"));
             }}
           >
             <Clipboard strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
@@ -62,7 +63,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
               try {
                 await exportPDF(inputs, result);
               } catch {
-                toast.error("PDF export failed");
+                toast.error(t(lang, "pdfExportFailed"));
               }
             }}
           >
@@ -112,7 +113,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "breakdown")}</CardTitle>
           <div className="text-[10px] text-muted-foreground">
-            {inputs.useMidYear ? "Mid-year discounting (t = year − 0.5)" : "End-of-year discounting (t = year)"}
+            {inputs.useMidYear ? t(lang, "discountingMid") : t(lang, "discountingEnd")}
           </div>
         </CardHeader>
         <CardContent className="p-0">

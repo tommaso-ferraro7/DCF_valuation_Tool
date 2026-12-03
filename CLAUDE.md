@@ -101,9 +101,9 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 - `calculateWACC` is CAPM-based. When `useWaccDecomposition` is on, `InputSection` has an effect that writes the computed WACC back into `inputs.wacc`, so `wacc` is always the single source used by `calculateDCF`.
 - `generateSensitivityGrid` produces a 5×5 grid (WACC ±1% by TGR ±0.5%) by re-running `calculateDCF`.
 
-**Validation** sits in `InputSection` (`blockingError` and soft `warnings`), using thresholds from `VALIDATION` in `constants.ts`. `blockingError` currently references `VALIDATION.SHARES_MIN` and `VALIDATION.PRICE_MIN`, which are not defined in `constants.ts`. Those comparisons evaluate against `undefined`, and the code fails the real type-check.
+**Validation** sits in `InputSection` (`blockingError` and soft `warnings`), using thresholds from `VALIDATION` in `constants.ts`.
 
-**i18n: `src/lib/i18n.ts`.** It is a hand-rolled dictionary, not a library. There are three languages (`en`, `de`, `it`), each a flat `Dict`, with a parallel `TOOLTIPS` map of `{title, description, formula?, typical?}` used by `HelpHint`. Look strings up with `t(lang, key)`; a missing key falls back to the key itself. **Any new UI string must be added to all three dictionaries** (and to all three tooltip maps if it has a tooltip).
+**i18n: `src/lib/i18n.ts`.** It is a hand-rolled dictionary, not a library. There are three languages (`en`, `de`, `it`), each a flat `Dict`, with a parallel `TOOLTIPS` map of `{title, description, formula?, typical?}` used by `HelpHint`. Look strings up with `t(lang, key)`; a missing key falls back to the key itself. **Any new UI string must be added to all three dictionaries** (and to all three tooltip maps if it has a tooltip). `de` and `it` start as a copy of `en` (`...en`), so a key missing there silently shows English: add new keys to the list in `src/lib/i18n.test.ts` that checks they are translated.
 
 **Live data flow:**
 1. `InputSection` calls `supabase.functions.invoke("fetch-live-data", { body: { ticker } })`.
@@ -115,7 +115,7 @@ Supabase client config comes from `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHAB
 
 **Currency:** `inputs.currency` (set by live fetch) is the single source for symbols: `src/lib/formatters.ts` requires it, i18n labels use a `{cur}` placeholder filled by `tc(lang, key, currency)`, and the PDF shows the ISO code. `src/lib/currency.ts` converts minor-unit quotes (GBp, ZAc, ILA → price / 100) and warns when `inputs.financialCurrency` differs from the price currency (no FX conversion).
 
-**Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`.
+**Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`. Both are in English on purpose, whatever the UI language: do not translate them.
 
 **UI:** `src/components/ui/*` are shadcn-generated primitives (config in `components.json`). Only the components the app actually uses are kept (unused ones and their packages were removed); add new ones via shadcn rather than hand-writing them. Theme colors are HSL CSS variables in `src/index.css` (including custom `--success`), and dark mode is class-based (`.dark` on `<html>`, toggled by `Index`). `font-mono-fin` is a custom utility class used for numeric displays.
 
