@@ -58,6 +58,8 @@
 17. FCF base negativo: oggi la crescita costante fa crescere le perdite e Gordon dà un valore terminale negativo. Avviso nell'interfaccia quando baseFCF <= 0; soluzione vera nel modulo FCFF (punto 9) con flussi anno per anno.
 18. Valuta: il PDF e alcune etichette usano "€" fisso anche per titoli in USD (visto su Anthropic). Usare inputs.currency ovunque, PDF compreso.
 19. Debito netto dai dati live: su Anthropic risulta 134,986 M. Verificare nell'edge function quali campi Yahoo compongono net_debt e in che unità.
+20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
+21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 
 ## Architettura, comandi e gotchas
 
