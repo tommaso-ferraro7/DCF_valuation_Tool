@@ -39,6 +39,8 @@ const ChartPurpose = ({ title, desc, insight }: { title: string; desc: string; i
 
 export const ChartsSection = ({ inputs, result, lang }: Props) => {
   const currency = inputs.currency;
+  // Name of the projected cash flow in the chart texts.
+  const flow = result?.valuationMode === "fcff" ? "FCFF" : "FCF";
 
   const pvData = useMemo(
     () =>
@@ -99,7 +101,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
             </BarChart>
           </ResponsiveContainer>
           <div className="flex gap-4 justify-center text-xs text-muted-foreground pt-2">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-1" /> {t(lang, "legendPvFlows")}</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-1" /> {t(lang, "legendPvFlows").replace("{flow}", flow)}</span>
             <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-4" /> {t(lang, "legendPvTv")}</span>
           </div>
         </CardContent>
@@ -175,7 +177,9 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
           <ChartPurpose
             title={t(lang, "whatChart")}
             desc={t(lang, "waterfallDesc")}
-            insight={tc(lang, "waterfallInsight", currency).replace("{ev}", (result.enterpriseValue / 1000).toFixed(2))}
+            insight={tc(lang, "waterfallInsight", currency)
+              .replace("{ev}", (result.enterpriseValue / 1000).toFixed(2))
+              .replace("{flow}", flow)}
           />
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={waterfall} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>

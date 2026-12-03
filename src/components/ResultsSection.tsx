@@ -186,7 +186,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
                 <th className="text-left px-4 py-2 font-medium">{t(lang, "year")}</th>
                 <th className="text-right px-4 py-2 font-medium">{tc(lang, fcffMode ? "fcffCol" : "fcf", inputs.currency)}</th>
                 <th className="text-right px-4 py-2 font-medium">{t(lang, "df")}</th>
-                <th className="text-right px-4 py-2 font-medium">{tc(lang, "pv", inputs.currency)}</th>
+                <th className="text-right px-4 py-2 font-medium">{tc(lang, "pv", inputs.currency).replace("{flow}", fcffMode ? "FCFF" : "FCF")}</th>
               </tr>
             </thead>
             <tbody>

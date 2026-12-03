@@ -60,6 +60,15 @@ describe("i18n currency labels", () => {
     }
   });
 
+  // Texts that name the projected cash flow say FCF or FCFF depending on the valuation mode.
+  it("uses the {flow} placeholder in the same keys in all three languages", () => {
+    const withFlow = (l: Lang) => Object.keys(DICT[l]).filter((k) => DICT[l][k].includes("{flow}")).sort();
+    expect(withFlow("en")).toEqual(["legendPvFlows", "pv", "waterfallInsight"]);
+    expect(withFlow("de")).toEqual(withFlow("en"));
+    expect(withFlow("it")).toEqual(withFlow("en"));
+    expect(tc("en", "pv", "USD").replace("{flow}", "FCFF")).toBe("PV of FCFF ($M)");
+  });
+
   it("has the same keys in all three languages", () => {
     for (const l of ["de", "it"] as const) {
       expect(Object.keys(DICT[l]).sort()).toEqual(Object.keys(DICT.en).sort());
