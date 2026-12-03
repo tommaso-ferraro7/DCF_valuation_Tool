@@ -15,6 +15,7 @@ import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
 import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
 import { formatMillions, formatPercent } from "@/lib/formatters";
 import { currencyMismatchWarning, mainCurrency, normalizeQuote } from "@/lib/currency";
+import { marketEquityWeight, marketWeightWarning } from "@/lib/capitalStructure";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mapYahooIndustry } from "@/lib/industryMapper";
@@ -93,6 +94,10 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   if (mismatch) warnings.push(mismatch);
+  if (inputs.useWaccDecomposition) {
+    const weightNote = marketWeightWarning(lang, inputs.currency, inputs.financialCurrency);
+    if (weightNote) warnings.push(weightNote);
+  }
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
@@ -106,18 +111,29 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       if (!data?.success) throw new Error(data?.error || "Fetch failed");
       // Prices quoted in pence/cents/agorot are converted to the main unit.
       const quote = normalizeQuote({ price: data.current_price, currency: data.currency });
+      const financialCurrency = mainCurrency(data.financial_currency ?? undefined);
+      // Equity weight from market values (E = price × shares, D = gross debt),
+      // only when price and debt are in the same currency; otherwise the 70% default.
+      const marketWeight = marketEquityWeight({
+        price: quote.price,
+        sharesOutstanding: data.shares_outstanding,
+        totalDebt: data.total_debt,
+        priceCurrency: quote.currency,
+        financialCurrency,
+      });
       setInputs({
         ...inputs,
         companyName: data.company_name ?? inputs.companyName,
         currentPrice: quote.price ?? inputs.currentPrice,
         currency: quote.currency ?? inputs.currency,
         // Older versions of the edge function do not send it: undefined means "unknown", so no warning.
-        financialCurrency: mainCurrency(data.financial_currency ?? undefined),
+        financialCurrency,
         sharesOutstanding: data.shares_outstanding ?? inputs.sharesOutstanding,
         baseFCF: data.free_cash_flow ?? inputs.baseFCF,
         industry: mapYahooIndustry(data.industry ?? null),
         netDebt: data.net_debt ?? inputs.netDebt,
         beta: data.beta ?? inputs.beta,
+        equityWeight: marketWeight ?? DEFAULT_INPUTS.equityWeight,
       });
       setLastFetched(ticker.trim().toUpperCase());
       toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
@@ -326,7 +342,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                     onChange={(v) => set("equityWeight", v)}
                     step={1}
                     tooltip={tt.equityWeight}
-                    helper={`${t(lang, "debtWeightHelp")}${(100 - inputs.equityWeight).toFixed(0)}%`}
+                    helper={`${t(lang, "debtWeightHelp")}${Number((100 - inputs.equityWeight).toFixed(1))}%`}
                   />
                 </div>
               </div>
@@ -352,7 +368,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                   <span className="font-mono-fin text-2xl font-bold text-primary">{formatPercent(waccComp.wacc, 2)}</span>
                 </div>
                 <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                  = {inputs.equityWeight}% × {formatPercent(waccComp.costOfEquity, 2)} + {(100 - inputs.equityWeight).toFixed(0)}% × {formatPercent(waccComp.afterTaxCostOfDebt, 2)}
+                  = {inputs.equityWeight}% × {formatPercent(waccComp.costOfEquity, 2)} + {Number((100 - inputs.equityWeight).toFixed(1))}% × {formatPercent(waccComp.afterTaxCostOfDebt, 2)}
                 </div>
               </div>
             </div>

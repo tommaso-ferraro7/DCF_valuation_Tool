@@ -86,6 +86,7 @@ const en: Dict = {
   warnTGR: "Terminal growth above 3% exceeds typical GDP",
   warnFCF: "FCF above {cur}100B — please verify",
   warnCurrencyMismatch: "Financial statements are in {fin}, the share price is in {price}: convert FCF and net debt to {price} before relying on the result.",
+  warnWeightDefault: "Equity weight not computed from market values: the price is in {price}, the debt in {fin}. 70% is a default, adjust it if needed.",
   // Results
   exportClipboard: "Copy Results",
   exportPDF: "Export PDF",
@@ -213,6 +214,7 @@ const de: Dict = {
   warnTGR: "Endwachstum über 3 % übersteigt typisches BIP",
   warnFCF: "FCF über {cur}100 Mrd. — bitte prüfen",
   warnCurrencyMismatch: "Die Abschlüsse sind in {fin}, der Aktienkurs in {price}: FCF und Nettoverschuldung vor der Auswertung in {price} umrechnen.",
+  warnWeightDefault: "Eigenkapitalanteil nicht aus Marktwerten berechnet: Der Kurs ist in {price}, die Schulden in {fin}. 70 % ist ein Standardwert, bei Bedarf anpassen.",
   exportClipboard: "Ergebnisse kopieren",
   exportPDF: "PDF exportieren",
   intrinsicValue: "Innerer Wert / Aktie",
@@ -336,6 +338,7 @@ const it: Dict = {
   warnTGR: "Crescita terminale sopra il 3% supera il PIL tipico",
   warnFCF: "FCF sopra {cur}100Mld — verifica i dati",
   warnCurrencyMismatch: "Il bilancio è in {fin}, il prezzo dell'azione in {price}: converti FCF e debito netto in {price} prima di usare il risultato.",
+  warnWeightDefault: "Peso equity non calcolato dai valori di mercato: il prezzo è in {price}, il debito in {fin}. 70% è un valore di default, modificalo se serve.",
   exportClipboard: "Copia risultati",
   exportPDF: "Esporta PDF",
   intrinsicValue: "Valore intrinseco / azione",
