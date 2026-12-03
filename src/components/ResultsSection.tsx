@@ -53,7 +53,17 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
             <Clipboard strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
             {t(lang, "exportClipboard")}
           </Button>
-          <Button size="sm" className="rounded-sm" onClick={() => exportPDF(inputs, result)}>
+          <Button
+            size="sm"
+            className="rounded-sm"
+            onClick={async () => {
+              try {
+                await exportPDF(inputs, result);
+              } catch {
+                toast.error("PDF export failed");
+              }
+            }}
+          >
             <FileDown strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
             {t(lang, "exportPDF")}
           </Button>

@@ -1,10 +1,13 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import type { DCFInputs } from "./dcf";
 import type { DCFResult } from "./dcf";
 import { formatCurrency, formatNumber, formatPercent, formatMillions } from "./formatters";
 
-export const exportPDF = (inputs: DCFInputs, result: DCFResult) => {
+export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
+  // Load jsPDF only when the user exports, to keep it out of the initial bundle.
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const doc = new jsPDF();
   const date = new Date().toLocaleDateString();
 
