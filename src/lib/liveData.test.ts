@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyLiveData, missingNotices, withoutEdited, MISSING_PLACEHOLDERS, type LiveData, type MissingField } from "./liveData";
+import { applyLiveData, missingNotices, roundTo, withoutEdited, MISSING_PLACEHOLDERS, type LiveData, type MissingField } from "./liveData";
 import { calculateDCF } from "./dcf";
 import { DEFAULT_INPUTS } from "./constants";
 
@@ -149,5 +149,42 @@ describe("missingNotices", () => {
   it("is empty when nothing is missing, and the gross-debt note disappears after editing the weight", () => {
     expect(missingNotices("de", [], "EUR")).toEqual([]);
     expect(missingNotices("en", withoutEdited(["totalDebt"], "equityWeight"), "EUR")).toEqual([]);
+  });
+});
+
+// Made-up numbers with as many decimals as Yahoo sends (not real company data).
+describe("rounding of fetched values", () => {
+  it("rounds amounts to 0.1 M, shares to 3 decimals, price and beta to 2", () => {
+    const { inputs } = applyLiveData(DEFAULT_INPUTS, {
+      ...full,
+      current_price: 187.456789, // -> 187.46
+      shares_outstanding: 424.357381, // 424,357.381 thousandths -> 424.357
+      free_cash_flow: 105658.376192, // 1,056,583.76 tenths -> 105,658.4
+      net_debt: -10772.09984, // 107,720.998 tenths -> -10,772.1 (away from zero)
+      beta: 1.23456, // -> 1.23
+    });
+    expect(inputs.currentPrice).toBe(187.46);
+    expect(inputs.sharesOutstanding).toBe(424.357);
+    expect(inputs.baseFCF).toBe(105658.4);
+    expect(inputs.netDebt).toBe(-10772.1);
+    expect(inputs.beta).toBe(1.23);
+  });
+
+  it("keeps 4 decimals for prices below 1", () => {
+    // 0.123456 × 10,000 = 1,234.56 -> 1,235 -> 0.1235
+    const { inputs } = applyLiveData(DEFAULT_INPUTS, { ...full, current_price: 0.123456 });
+    expect(inputs.currentPrice).toBe(0.1235);
+  });
+
+  it("rounds a pence price before converting it, without float noise", () => {
+    // 1,234.567 GBp -> 1,234.57 GBp -> / 100 = 12.3457 GBP
+    const { inputs } = applyLiveData(DEFAULT_INPUTS, { ...full, current_price: 1234.567, currency: "GBp", financial_currency: "GBP" });
+    expect(inputs.currentPrice).toBe(12.3457);
+  });
+
+  it("rounds halves away from zero and never returns -0", () => {
+    expect(roundTo(2.5, 0)).toBe(3);
+    expect(roundTo(-2.5, 0)).toBe(-3);
+    expect(Object.is(roundTo(-0.04, 1), 0)).toBe(true);
   });
 });

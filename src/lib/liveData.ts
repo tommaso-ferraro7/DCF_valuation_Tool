@@ -40,6 +40,26 @@ const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() !== "" ? v : undefined;
 
 /**
+ * Decimals kept for each fetched value, so the inputs show what is really computed.
+ * Amounts and shares are in millions: 1 decimal = 0.1 M, 3 decimals = 1,000 shares.
+ * Prices keep 4 decimals below 1. The price is rounded in its quoted unit, before the
+ * conversion from pence/cents, so a GBp price keeps 2 decimals of pence.
+ */
+export const LIVE_DECIMALS = { price: 2, smallPrice: 4, shares: 3, amount: 1, beta: 2 } as const;
+
+/** Round to a number of decimals, halves away from zero; never returns -0. */
+export const roundTo = (v: number, decimals: number): number => {
+  const f = 10 ** decimals;
+  return (Math.sign(v) * Math.round(Math.abs(v) * f)) / f + 0;
+};
+
+const roundOpt = (v: number | undefined, decimals: number): number | undefined =>
+  v === undefined ? undefined : roundTo(v, decimals);
+
+const roundPrice = (p: number | undefined): number | undefined =>
+  p === undefined ? undefined : roundTo(p, Math.abs(p) < 1 ? LIVE_DECIMALS.smallPrice : LIVE_DECIMALS.price);
+
+/**
  * Merge a live fetch into the inputs.
  * Missing numeric fields get a placeholder (MISSING_PLACEHOLDERS) and are listed in `missing`.
  * A missing price currency falls back to the statements currency; if both are missing,
@@ -48,8 +68,10 @@ const str = (v: unknown): string | undefined =>
 export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFInputs; missing: MissingField[] } => {
   const missing: MissingField[] = [];
 
-  // Prices quoted in pence/cents/agorot are converted to the main unit.
-  const quote = normalizeQuote({ price: num(data.current_price), currency: str(data.currency) });
+  // Prices quoted in pence/cents/agorot are converted to the main unit
+  // (rounded first, then cleaned of float noise from the division by 100).
+  const converted = normalizeQuote({ price: roundPrice(num(data.current_price)), currency: str(data.currency) });
+  const quote = { ...converted, price: roundOpt(converted.price, 6) };
   // Older versions of the edge function do not send it: undefined means "unknown", so no warning.
   const financialCurrency = mainCurrency(str(data.financial_currency));
 
@@ -66,10 +88,10 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
   };
 
   const currentPrice = pick("currentPrice", quote.price);
-  const sharesOutstanding = pick("sharesOutstanding", num(data.shares_outstanding));
-  const baseFCF = pick("baseFCF", num(data.free_cash_flow));
-  const netDebt = pick("netDebt", num(data.net_debt));
-  const beta = pick("beta", num(data.beta));
+  const sharesOutstanding = pick("sharesOutstanding", roundOpt(num(data.shares_outstanding), LIVE_DECIMALS.shares));
+  const baseFCF = pick("baseFCF", roundOpt(num(data.free_cash_flow), LIVE_DECIMALS.amount));
+  const netDebt = pick("netDebt", roundOpt(num(data.net_debt), LIVE_DECIMALS.amount));
+  const beta = pick("beta", roundOpt(num(data.beta), LIVE_DECIMALS.beta));
 
   const totalDebt = num(data.total_debt);
   if (totalDebt === undefined) missing.push("totalDebt");
