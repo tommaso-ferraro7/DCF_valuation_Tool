@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { plausibilityWarnings } from "./plausibility";
+import { plausibilityWarnings, sectorWarnings } from "./plausibility";
 import type { DCFResult } from "./dcf";
 
 // Only tvShareOfEV is read; the other fields do not matter here.
@@ -39,5 +39,24 @@ describe("plausibilityWarnings", () => {
       expect(w[0]).not.toBe(plausibilityWarnings("en", withShare(90))[0]);
       expect(w[0]).not.toContain("{pct}");
     }
+  });
+});
+
+describe("sectorWarnings", () => {
+  it("warns for Financial Services, pointing to a DDM", () => {
+    const w = sectorWarnings("en", "Financial Services");
+    expect(w).toHaveLength(1);
+    expect(w[0]).toContain("banks and insurers");
+    expect(w[0]).toContain("(DDM)");
+  });
+
+  it("no warning for other sectors", () => {
+    for (const s of ["Technology", "Industrials", "Real Estate"]) expect(sectorWarnings("en", s)).toEqual([]);
+  });
+
+  it("is translated in de and it", () => {
+    const en = sectorWarnings("en", "Financial Services")[0];
+    expect(sectorWarnings("de", "Financial Services")[0]).not.toBe(en);
+    expect(sectorWarnings("it", "Financial Services")[0]).toContain("banche e assicurazioni");
   });
 });

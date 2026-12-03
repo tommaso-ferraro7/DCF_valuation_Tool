@@ -8,7 +8,7 @@ import { t, tc, type Lang } from "@/lib/i18n";
 import { exportPDF, exportResultsToClipboard } from "@/lib/pdfExport";
 import { currencyMismatchWarning } from "@/lib/currency";
 import { noResultMessage } from "@/lib/noResult";
-import { plausibilityWarnings } from "@/lib/plausibility";
+import { plausibilityWarnings, sectorWarnings } from "@/lib/plausibility";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
   const upPositive = result.upsideDownside >= 0;
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   const fcffMode = result.valuationMode === "fcff";
-  const plausibility = plausibilityWarnings(lang, result);
+  const plausibility = [...plausibilityWarnings(lang, result), ...sectorWarnings(lang, inputs.industry)];
   const verdictMap = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair", NOT_MEANINGFUL: "v_notMeaningful" } as const;
   const verdictColor =
     result.verdict === "UNDERVALUED"
@@ -107,7 +107,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
         </div>
       )}
 
-      {/* Terminal value share of EV above 85% / 100% */}
+      {/* Terminal value share of EV above 85% / 100%; financial sector (banks, insurers) */}
       {plausibility.map((w) => (
         <div key={w} className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-4 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
           <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />

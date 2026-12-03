@@ -44,7 +44,7 @@ describe("i18n currency labels", () => {
       "buildUp", "growthPct", "ebitMarginPct", "taxes", "plusDA", "tvShare", "impliedMultiple", "warnTvShareHigh", "warnTvShareOver100",
       "model", "modelSimple", "growthCol",
       "cardWACC", "waccAuto", "waccDecomposition", "themeLight", "themeDark", "legendPvFlows", "legendPvTv", "sensAxis", "pvShort",
-      "pvByYear", "pvSplitNA", "estimatedDa", "fcffTtmNote", "missingIndustry"];
+      "pvByYear", "pvSplitNA", "estimatedDa", "fcffTtmNote", "missingIndustry", "warnFinancialSector"];
     for (const key of keys) {
       expect(DICT.en[key]).toBeDefined();
       for (const l of ["de", "it"] as const) {

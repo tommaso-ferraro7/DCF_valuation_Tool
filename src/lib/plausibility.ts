@@ -1,5 +1,5 @@
 import type { DCFResult } from "./dcf";
-import { VALIDATION } from "./constants";
+import { VALIDATION, type INDUSTRY_KEYS } from "./constants";
 import { t, type Lang } from "./i18n";
 
 /**
@@ -16,3 +16,15 @@ export const plausibilityWarnings = (lang: Lang, r: DCFResult): string[] => {
   if (share > VALIDATION.TV_SHARE_HIGH) return [t(lang, "warnTvShareHigh").replace("{pct}", pct)];
   return [];
 };
+
+const FINANCIAL: (typeof INDUSTRY_KEYS)[number] = "Financial Services";
+
+/**
+ * Sector checks on the inputs (both modes, since both use the WACC). For banks and
+ * insurers, debt is part of the business rather than its financing, so FCFF and the
+ * WACC do not fit: the text points to a dividend discount model (DDM). The bucket also
+ * holds asset managers and exchanges, for which the model works: the text names only
+ * banks and insurers.
+ */
+export const sectorWarnings = (lang: Lang, industry: string): string[] =>
+  industry === FINANCIAL ? [t(lang, "warnFinancialSector")] : [];

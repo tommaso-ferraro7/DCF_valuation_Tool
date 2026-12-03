@@ -17,6 +17,7 @@ import { formatMillions, formatNumber, formatPercent } from "@/lib/formatters";
 import { currencyMismatchWarning } from "@/lib/currency";
 import { marketWeightWarning } from "@/lib/capitalStructure";
 import { waccWarnings } from "@/lib/waccWarnings";
+import { sectorWarnings } from "@/lib/plausibility";
 import { blockingErrorKey } from "@/lib/noResult";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -137,6 +138,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     if (weightNote) warnings.push(weightNote);
   }
   warnings.push(...waccWarnings(lang, inputs));
+  warnings.push(...sectorWarnings(lang, inputs.industry));
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
