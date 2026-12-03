@@ -62,6 +62,7 @@
 22. WACC con dati live (visto su SHEL.L: beta Yahoo -0.248 → costo dell'equity 1.14% sotto Rf, WACC 1.58%, calcolo bloccato da TGR >= WACC senza dire che la causa è il beta): (a) avviso se il beta live è negativo o fuori da 0.3–2.5, e se il costo dell'equity è sotto Rf; (b) peso dell'equity a valori di mercato invece del 70% fisso; (c) Rf che dipende dal mercato, o almeno un avviso che 2.5% è un default.
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
 24. Fetch con campi mancanti (es. ANT senza beta e FCF): oggi restano i valori dell'azienda precedente senza avviso. Va segnalato quali campi non sono arrivati.
+25. Type-check dell'edge function in CI (deno check con setup-deno nella GitHub Action).
 
 ## Architettura, comandi e gotchas
 
