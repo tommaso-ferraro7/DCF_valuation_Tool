@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Clipboard, FileDown } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { formatCurrency, formatMillions, formatNumber, formatPercent } from "@/lib/formatters";
-import { t, type Lang } from "@/lib/i18n";
+import { t, tc, type Lang } from "@/lib/i18n";
 import { exportPDF, exportResultsToClipboard } from "@/lib/pdfExport";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -102,9 +102,9 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
             <thead>
               <tr className="border-y border-border bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground">
                 <th className="text-left px-4 py-2 font-medium">{t(lang, "year")}</th>
-                <th className="text-right px-4 py-2 font-medium">{t(lang, "fcf")}</th>
+                <th className="text-right px-4 py-2 font-medium">{tc(lang, "fcf", inputs.currency)}</th>
                 <th className="text-right px-4 py-2 font-medium">{t(lang, "df")}</th>
-                <th className="text-right px-4 py-2 font-medium">{t(lang, "pv")}</th>
+                <th className="text-right px-4 py-2 font-medium">{tc(lang, "pv", inputs.currency)}</th>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +141,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
         <SummaryCard label={t(lang, "tv")} value={formatMillions(result.terminalValue, 0, inputs.currency)} />
         <SummaryCard label={t(lang, "pvTVShort")} value={formatMillions(result.pvTerminalValue, 0, inputs.currency)} />
         <SummaryCard label={t(lang, "ev")} value={formatMillions(result.enterpriseValue, 0, inputs.currency)} />
-        <SummaryCard label={t(lang, "netDebt")} value={formatMillions(result.netDebt, 0, inputs.currency)} valueClass="text-destructive" />
+        <SummaryCard label={tc(lang, "netDebt", inputs.currency)} value={formatMillions(result.netDebt, 0, inputs.currency)} valueClass="text-destructive" />
         <SummaryCard label={t(lang, "equityValue")} value={formatMillions(result.equityValue, 0, inputs.currency)} bold />
       </div>
     </div>

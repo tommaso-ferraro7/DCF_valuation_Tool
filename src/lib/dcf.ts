@@ -4,11 +4,11 @@ export interface DCFInputs {
   currency: string; // es. "EUR", "USD", "JPY"
   currentPrice: number;
   sharesOutstanding: number; // millions
-  baseFCF: number; // €M
+  baseFCF: number; // M (in inputs.currency)
   fcfGrowthRate: number; // %
   wacc: number; // %
   terminalGrowthRate: number; // %
-  netDebt: number; // €M
+  netDebt: number; // M (in inputs.currency)
   riskFreeRate: number;
   beta: number;
   equityRiskPremium: number;

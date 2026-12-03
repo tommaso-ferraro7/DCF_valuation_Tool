@@ -5,7 +5,7 @@ import { Info } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { generateSensitivityGrid, getSensitivityColor } from "@/lib/dcf";
 import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
-import { t, type Lang } from "@/lib/i18n";
+import { t, tc, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -122,7 +122,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
           <ChartPurpose
             title={t(lang, "whatChart")}
             desc={t(lang, "sensDesc")}
-            insight={t(lang, "sensInsight")
+            insight={tc(lang, "sensInsight", currency)
               .replace("{min}", formatNumber(minV, 2))
               .replace("{max}", formatNumber(maxV, 2))
               .replace("{swing}", swing.toFixed(1))}
@@ -168,7 +168,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
             <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-red-500" /> {t(lang, "legendOver")}</span>
           </div>
           <div className="text-[10px] text-muted-foreground text-center mt-2">
-            {t(lang, "sensNote").replace("{p}", formatNumber(inputs.currentPrice, 2))}
+            {tc(lang, "sensNote", currency).replace("{p}", formatNumber(inputs.currentPrice, 2))}
           </div>
         </CardContent>
       </Card>
@@ -182,7 +182,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
           <ChartPurpose
             title={t(lang, "whatChart")}
             desc={t(lang, "waterfallDesc")}
-            insight={t(lang, "waterfallInsight").replace("{ev}", (result.enterpriseValue / 1000).toFixed(2))}
+            insight={tc(lang, "waterfallInsight", currency).replace("{ev}", (result.enterpriseValue / 1000).toFixed(2))}
           />
           <ResponsiveContainer width="100%" height={300}>
             <ComposedChart data={waterfall} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>

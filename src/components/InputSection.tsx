@@ -12,8 +12,8 @@ import { HelpHint } from "@/components/HelpHint";
 import { calculateWACC } from "@/lib/dcf";
 import type { DCFInputs } from "@/lib/dcf";
 import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
-import { TOOLTIPS, t, type Lang } from "@/lib/i18n";
-import { formatNumber, formatPercent } from "@/lib/formatters";
+import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
+import { formatMillions, formatPercent } from "@/lib/formatters";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mapYahooIndustry } from "@/lib/industryMapper";
@@ -89,7 +89,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   if (inputs.wacc > VALIDATION.WACC_HIGH) warnings.push(t(lang, "warnWaccHigh"));
   if (inputs.fcfGrowthRate > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
   if (inputs.terminalGrowthRate > VALIDATION.TGR_HIGH) warnings.push(t(lang, "warnTGR"));
-  if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(t(lang, "warnFCF"));
+  if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
@@ -217,9 +217,9 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 </SelectContent>
               </Select>
             </div>
-            <NumInput label={t(lang, "currentPrice")} value={inputs.currentPrice} onChange={(v) => set("currentPrice", v)} step={0.01} tooltip={tt.currentPrice} />
+            <NumInput label={tc(lang, "currentPrice", inputs.currency)} value={inputs.currentPrice} onChange={(v) => set("currentPrice", v)} step={0.01} tooltip={tt.currentPrice} />
             <NumInput label={t(lang, "sharesOutstanding")} value={inputs.sharesOutstanding} onChange={(v) => set("sharesOutstanding", v)} tooltip={tt.sharesOutstanding} />
-            <NumInput label={t(lang, "netDebt")} value={inputs.netDebt} onChange={(v) => set("netDebt", v)} tooltip={tt.netDebt} helper={t(lang, "netDebtHelp")} />
+            <NumInput label={tc(lang, "netDebt", inputs.currency)} value={inputs.netDebt} onChange={(v) => set("netDebt", v)} tooltip={tt.netDebt} helper={t(lang, "netDebtHelp")} />
           </CardContent>
         </Card>
 
@@ -229,18 +229,18 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
             <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardFCF")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <NumInput label={t(lang, "baseFCF")} value={inputs.baseFCF} onChange={(v) => set("baseFCF", v)} tooltip={tt.baseFCF} />
+            <NumInput label={tc(lang, "baseFCF", inputs.currency)} value={inputs.baseFCF} onChange={(v) => set("baseFCF", v)} tooltip={tt.baseFCF} />
             <NumInput label={t(lang, "fcfGrowthRate")} value={inputs.fcfGrowthRate} onChange={(v) => set("fcfGrowthRate", v)} step={0.1} tooltip={tt.fcfGrowthRate} />
             <div className="border border-border rounded-sm overflow-hidden">
               <div className="bg-muted/50 px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
-                {t(lang, "fcfPreview")}
+                {tc(lang, "fcfPreview", inputs.currency)}
               </div>
               <table className="w-full text-xs font-mono-fin">
                 <tbody>
                   {fcfPreview.map((r) => (
                     <tr key={r.year} className="border-t border-border">
                       <td className="px-3 py-1.5 text-muted-foreground">Y{r.year}</td>
-                      <td className="px-3 py-1.5 text-right">€{formatNumber(r.fcf, 0)}M</td>
+                      <td className="px-3 py-1.5 text-right">{formatMillions(r.fcf, 0, inputs.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

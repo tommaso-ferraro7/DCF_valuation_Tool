@@ -1,0 +1,44 @@
+import { DICT, TOOLTIPS, tc, type Lang } from "./i18n";
+
+const LANGS: Lang[] = ["en", "de", "it"];
+
+// Every user-visible string: dictionaries plus all tooltip fields.
+const allStrings = (): string[] =>
+  LANGS.flatMap((l) => [
+    ...Object.values(DICT[l]),
+    ...Object.values(TOOLTIPS[l]).flatMap((e) => Object.values(e).filter((v): v is string => typeof v === "string")),
+  ]);
+
+describe("i18n currency labels", () => {
+  it("contains no hardcoded euro sign in any language or tooltip", () => {
+    expect(allStrings().filter((s) => s.includes("€"))).toEqual([]);
+  });
+
+  it("replaces {cur} with the symbol of the given currency in all three languages", () => {
+    expect(tc("en", "netDebt", "USD")).toBe("Net Debt ($M)");
+    expect(tc("de", "netDebt", "USD")).toBe("Nettoverschuldung ($M)");
+    expect(tc("it", "netDebt", "USD")).toBe("Debito netto ($M)");
+    expect(tc("en", "sensInsight", "GBP")).toBe("Intrinsic value ranges from £{min} to £{max} — a {swing}% swing.");
+  });
+
+  it("handles codes without a symbol", () => {
+    expect(tc("en", "currentPrice", "CHF")).toBe("Current Stock Price (CHF)");
+    expect(tc("en", "netDebt", "CHF")).toBe("Net Debt (CHF M)");
+    expect(tc("en", "warnFCF", "CHF")).toBe("FCF above CHF 100B — please verify");
+  });
+
+  it("leaves no {cur} placeholder after substitution", () => {
+    for (const l of LANGS) {
+      for (const key of Object.keys(DICT[l])) {
+        expect(tc(l, key, "EUR")).not.toContain("{cur}");
+      }
+    }
+  });
+
+  it("has the same keys in all three languages", () => {
+    for (const l of ["de", "it"] as const) {
+      expect(Object.keys(DICT[l]).sort()).toEqual(Object.keys(DICT.en).sort());
+      expect(Object.keys(TOOLTIPS[l]).sort()).toEqual(Object.keys(TOOLTIPS.en).sort());
+    }
+  });
+});

@@ -9,6 +9,12 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
     import("jspdf-autotable"),
   ]);
   const doc = new jsPDF();
+  // The PDF shows the ISO code ("USD 12.34", "FCF (USD M)") instead of the symbol:
+  // jsPDF's built-in fonts may not contain every currency symbol.
+  const code = inputs.currency ?? "";
+  const money = (n: number, decimals: number) => (code ? `${code} ` : "") + formatNumber(n, decimals);
+  const millions = (n: number) => money(n, 0) + "M";
+  const unitM = code ? `${code} M` : "M";
   const date = new Date().toLocaleDateString();
 
   doc.setFontSize(18);
@@ -22,8 +28,8 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
     startY: 32,
     head: [["Key Metric", "Value"]],
     body: [
-      ["Intrinsic Value / Share", formatCurrency(result.intrinsicValuePerShare)],
-      ["Current Market Price", formatCurrency(inputs.currentPrice)],
+      ["Intrinsic Value / Share", money(result.intrinsicValuePerShare, 2)],
+      ["Current Market Price", money(inputs.currentPrice, 2)],
       ["Upside / Downside", formatPercent(result.upsideDownside)],
       ["Verdict", result.verdict.replace("_", " ")],
     ],
@@ -34,11 +40,11 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
   autoTable(doc, {
     head: [["Input", "Value"]],
     body: [
-      ["Base FCF (€M)", formatNumber(inputs.baseFCF, 0)],
+      [`Base FCF (${unitM})`, formatNumber(inputs.baseFCF, 0)],
       ["FCF Growth (%)", formatPercent(inputs.fcfGrowthRate)],
       ["WACC (%)", formatPercent(inputs.wacc)],
       ["Terminal Growth (%)", formatPercent(inputs.terminalGrowthRate)],
-      ["Net Debt (€M)", formatNumber(inputs.netDebt, 0)],
+      [`Net Debt (${unitM})`, formatNumber(inputs.netDebt, 0)],
       ["Shares Outstanding (M)", formatNumber(inputs.sharesOutstanding, 0)],
       ["Convention", inputs.useMidYear ? "Mid-year" : "End-of-year"],
     ],
@@ -47,7 +53,7 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
   });
 
   autoTable(doc, {
-    head: [["Year", "FCF (€M)", "Discount Factor", "PV of FCF (€M)"]],
+    head: [["Year", `FCF (${unitM})`, "Discount Factor", `PV of FCF (${unitM})`]],
     body: [
       ...result.rows.map((r) => [
         String(r.year),
@@ -65,12 +71,12 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
   autoTable(doc, {
     head: [["Summary", "Value"]],
     body: [
-      ["Sum of PV (Y1–5)", formatMillions(result.sumPV)],
-      ["Terminal Value", formatMillions(result.terminalValue)],
-      ["PV of Terminal Value", formatMillions(result.pvTerminalValue)],
-      ["Enterprise Value", formatMillions(result.enterpriseValue)],
-      ["Net Debt", formatMillions(result.netDebt)],
-      ["Equity Value", formatMillions(result.equityValue)],
+      ["Sum of PV (Y1–5)", millions(result.sumPV)],
+      ["Terminal Value", millions(result.terminalValue)],
+      ["PV of Terminal Value", millions(result.pvTerminalValue)],
+      ["Enterprise Value", millions(result.enterpriseValue)],
+      ["Net Debt", millions(result.netDebt)],
+      ["Equity Value", millions(result.equityValue)],
     ],
     styles: { font: "courier", fontSize: 10 },
     headStyles: { fillColor: [10, 10, 10] },
@@ -87,12 +93,12 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
 export const exportResultsToClipboard = async (inputs: DCFInputs, result: DCFResult) => {
   const lines = [
     `DCF Valuation — ${inputs.companyName}`,
-    `Intrinsic Value/Share: ${formatCurrency(result.intrinsicValuePerShare)}`,
-    `Current Price: ${formatCurrency(inputs.currentPrice)}`,
+    `Intrinsic Value/Share: ${formatCurrency(result.intrinsicValuePerShare, 2, inputs.currency)}`,
+    `Current Price: ${formatCurrency(inputs.currentPrice, 2, inputs.currency)}`,
     `Upside/Downside: ${formatPercent(result.upsideDownside)}`,
     `Verdict: ${result.verdict.replace("_", " ")}`,
-    `Enterprise Value: ${formatMillions(result.enterpriseValue)}`,
-    `Equity Value: ${formatMillions(result.equityValue)}`,
+    `Enterprise Value: ${formatMillions(result.enterpriseValue, 0, inputs.currency)}`,
+    `Equity Value: ${formatMillions(result.equityValue, 0, inputs.currency)}`,
     `WACC: ${formatPercent(inputs.wacc)} • TGR: ${formatPercent(inputs.terminalGrowthRate)}`,
   ].join("\n");
   await navigator.clipboard.writeText(lines);

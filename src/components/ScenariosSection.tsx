@@ -88,7 +88,7 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
                 <CardContent className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">{t(lang, "intrinsicValue")}</span>
-                    <span className="font-mono-fin font-semibold">{formatCurrency(s.result.intrinsicValuePerShare)}</span>
+                    <span className="font-mono-fin font-semibold">{formatCurrency(s.result.intrinsicValuePerShare, 2, s.inputs.currency)}</span>
                   </div>
                   <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">{t(lang, "upsideDownside")}</span>
@@ -140,7 +140,7 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
                         <td className="px-3 py-2 text-right">{formatPercent(s.inputs.fcfGrowthRate)}</td>
                         <td className="px-3 py-2 text-right">{formatPercent(s.inputs.wacc)}</td>
                         <td className="px-3 py-2 text-right">{formatPercent(s.inputs.terminalGrowthRate)}</td>
-                        <td className="px-3 py-2 text-right">{formatCurrency(s.result.intrinsicValuePerShare)}</td>
+                        <td className="px-3 py-2 text-right">{formatCurrency(s.result.intrinsicValuePerShare, 2, s.inputs.currency)}</td>
                         <td className={cn("px-3 py-2 text-right", s.result.upsideDownside >= 0 ? "text-success" : "text-destructive")}>
                           {(s.result.upsideDownside >= 0 ? "+" : "") + formatPercent(s.result.upsideDownside, 1)}
                         </td>
