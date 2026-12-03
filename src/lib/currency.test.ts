@@ -1,4 +1,37 @@
-import { currencyMismatch, currencyMismatchWarning, normalizeQuote } from "./currency";
+import { currencyMismatch, currencyMismatchWarning, mainCurrency, normalizeQuote } from "./currency";
+
+describe("mainCurrency", () => {
+  it("maps minor-unit codes to the main currency and leaves other codes unchanged", () => {
+    expect(mainCurrency("GBp")).toBe("GBP");
+    expect(mainCurrency("ZAc")).toBe("ZAR");
+    expect(mainCurrency("ILA")).toBe("ILS");
+    expect(mainCurrency("USD")).toBe("USD");
+    expect(mainCurrency("GBP")).toBe("GBP");
+    expect(mainCurrency(undefined)).toBeUndefined();
+  });
+
+  it("gives no false warning when the statements currency is also in pence", () => {
+    const { currency } = normalizeQuote({ price: 3806.5, currency: "GBp" });
+    expect(currencyMismatch(currency, mainCurrency("GBp"))).toBe(false);
+  });
+});
+
+// Currency pairs returned by Yahoo on 2026-12-03 through a temporary copy of the
+// edge function (price currency, statements currency).
+describe("real Yahoo currency pairs", () => {
+  const check = (priceCcy: string, finCcy: string) =>
+    currencyMismatch(normalizeQuote({ price: 1, currency: priceCcy }).currency, mainCurrency(finCcy));
+
+  it("flags SHEL.L (GBp / USD) and ASML (USD / EUR)", () => {
+    expect(check("GBp", "USD")).toBe(true);
+    expect(check("USD", "EUR")).toBe(true);
+  });
+
+  it("does not flag AAPL (USD / USD) or 7203.T (JPY / JPY)", () => {
+    expect(check("USD", "USD")).toBe(false);
+    expect(check("JPY", "JPY")).toBe(false);
+  });
+});
 
 describe("normalizeQuote", () => {
   it("converts minor units to the main currency (price / 100)", () => {

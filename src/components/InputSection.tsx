@@ -14,7 +14,7 @@ import type { DCFInputs } from "@/lib/dcf";
 import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
 import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
 import { formatMillions, formatPercent } from "@/lib/formatters";
-import { currencyMismatchWarning, normalizeQuote } from "@/lib/currency";
+import { currencyMismatchWarning, mainCurrency, normalizeQuote } from "@/lib/currency";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mapYahooIndustry } from "@/lib/industryMapper";
@@ -111,8 +111,8 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
         companyName: data.company_name ?? inputs.companyName,
         currentPrice: quote.price ?? inputs.currentPrice,
         currency: quote.currency ?? inputs.currency,
-        // Not sent by the published edge function yet: undefined means "unknown", so no warning.
-        financialCurrency: data.financial_currency ?? undefined,
+        // Older versions of the edge function do not send it: undefined means "unknown", so no warning.
+        financialCurrency: mainCurrency(data.financial_currency ?? undefined),
         sharesOutstanding: data.shares_outstanding ?? inputs.sharesOutstanding,
         baseFCF: data.free_cash_flow ?? inputs.baseFCF,
         industry: mapYahooIndustry(data.industry ?? null),

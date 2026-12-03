@@ -15,11 +15,18 @@ export interface Quote {
   currency: string | undefined;
 }
 
+// Main-unit code for a currency code ("GBp" -> "GBP"); other codes are returned unchanged.
+// Used for the statements currency too, so a minor-unit code there cannot cause a false warning.
+const isMinorUnit = (currency: string | undefined): currency is string =>
+  currency !== undefined && Object.prototype.hasOwnProperty.call(MINOR_UNITS, currency);
+
+export const mainCurrency = (currency: string | undefined): string | undefined =>
+  isMinorUnit(currency) ? MINOR_UNITS[currency] : currency;
+
 // Converts a quote in a minor unit to the main unit; any other quote is returned unchanged.
 export const normalizeQuote = ({ price, currency }: Quote): Quote => {
-  const main = currency !== undefined ? MINOR_UNITS[currency] : undefined;
-  if (main === undefined) return { price, currency };
-  return { price: price !== undefined ? price / 100 : undefined, currency: main };
+  if (!isMinorUnit(currency)) return { price, currency };
+  return { price: price !== undefined ? price / 100 : undefined, currency: mainCurrency(currency) };
 };
 
 // True only when both currencies are known and different

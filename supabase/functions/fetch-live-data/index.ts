@@ -26,7 +26,8 @@ interface FetchResult {
   free_cash_flow?: number;     // millions
   industry?: string;
   market_cap?: number;         // millions
-  currency?: string;
+  currency?: string;          // currency of the share price (e.g. "USD", "GBp")
+  financial_currency?: string; // currency of the financial statements (FCF, net debt)
   net_debt?: number;           // millions
   beta?: number;
 }
@@ -245,6 +246,7 @@ Deno.serve(async (req) => {
       industry:           (profile.industry || profile.sector || "Industrials") as string,
       market_cap:         marketCap !== undefined ? marketCap / 1_000_000  : undefined,
       currency:           price.currency as string | undefined,
+      financial_currency: finData.financialCurrency as string | undefined,
       net_debt:           netDebt !== undefined ? netDebt / 1_000_000     : undefined,
       beta:               num(keyStats.beta) ?? num(summDetail.beta),
     };
