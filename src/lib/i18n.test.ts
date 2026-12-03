@@ -52,6 +52,14 @@ describe("i18n currency labels", () => {
     }
   });
 
+  // The TV-share threshold comes from VALIDATION.TV_SHARE_HIGH, never a number written in the text.
+  it("uses the {limit} placeholder for the TV-share threshold in the chart text", () => {
+    for (const l of LANGS) {
+      expect(DICT[l].pvChartInsight).toContain("{limit}");
+      expect(DICT[l].pvChartInsight).not.toMatch(/\d+\s?%/);
+    }
+  });
+
   it("has the same keys in all three languages", () => {
     for (const l of ["de", "it"] as const) {
       expect(Object.keys(DICT[l]).sort()).toEqual(Object.keys(DICT.en).sort());

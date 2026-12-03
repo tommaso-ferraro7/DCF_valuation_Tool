@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, ResponsiveContainer, Toolt
 import { Info } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { generateSensitivityGrid, getSensitivityColor } from "@/lib/dcf";
+import { VALIDATION } from "@/lib/constants";
 import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
 import { t, tc, type Lang } from "@/lib/i18n";
 import { noResultMessage } from "@/lib/noResult";
@@ -76,7 +77,9 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
           <ChartPurpose
             title={t(lang, "whatChart")}
             desc={t(lang, "pvChartDesc")}
-            insight={t(lang, "pvChartInsight").replace("{pct}", tvPct.toFixed(1))}
+            insight={t(lang, "pvChartInsight")
+              .replace("{pct}", tvPct.toFixed(1))
+              .replace("{limit}", String(VALIDATION.TV_SHARE_HIGH))}
           />
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={pvData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
