@@ -21,6 +21,9 @@ export interface FetchResult {
   total_cash?: number;         // millions, Yahoo financialData.totalCash (latest quarter)
   net_debt?: number;           // millions, total_debt − total_cash
   beta?: number;
+  total_revenue?: number;      // millions, financialData.totalRevenue (trailing 12 months), statements currency
+  operating_margin?: number;   // percent (12 = 12%), financialData.operatingMargins (trailing 12 months)
+  da_pct_revenue?: number;     // percent, ESTIMATE: (ebitdaMargins − operatingMargins) × 100
 }
 
 type Obj = Record<string, unknown>;
@@ -52,6 +55,23 @@ export const netDebtFrom = (finData: Obj): number | undefined => {
   const cash = num(finData.totalCash);
   if (debt === undefined || cash === undefined) return undefined;
   return debt - cash;
+};
+
+const toPercent = (v: number | undefined): number | undefined =>
+  v !== undefined ? v * 100 : undefined;
+
+/**
+ * Estimated D&A as % of revenue: EBITDA margin − operating (EBIT) margin, both from
+ * financialData (trailing 12 months), since EBITDA − EBIT = D&A. It is an estimate:
+ * Yahoo's EBITDA and operating income may treat one-off items differently. Undefined
+ * when a margin is missing or the difference is negative (not a possible D&A).
+ */
+export const daPctFrom = (finData: Obj): number | undefined => {
+  const ebitda = num(finData.ebitdaMargins);
+  const ebit = num(finData.operatingMargins);
+  if (ebitda === undefined || ebit === undefined) return undefined;
+  const da = (ebitda - ebit) * 100;
+  return da >= 0 ? da : undefined;
 };
 
 /**
@@ -104,5 +124,8 @@ export const parseQuoteSummary = (
     total_cash:         toMillions(num(finData.totalCash)),
     net_debt:           toMillions(netDebtFrom(finData)),
     beta:               num(keyStats.beta) ?? num(summDetail.beta),
+    total_revenue:      toMillions(num(finData.totalRevenue)),
+    operating_margin:   toPercent(num(finData.operatingMargins)),
+    da_pct_revenue:     daPctFrom(finData),
   };
 };
