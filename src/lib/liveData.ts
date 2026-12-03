@@ -187,6 +187,17 @@ export interface MissingNotice {
   text: string;
 }
 
+/** True when the fetch filled both revenue and EBIT margin (the last-12-months note applies). */
+export const ttmReceived = (missing: MissingField[]): boolean =>
+  !missing.includes("baseRevenue") && !missing.includes("ebitMargin");
+
+/**
+ * Reminder shown in FCFF mode after a fetch: the inputs that are never fetched, plus the
+ * last-12-months note only when revenue and EBIT margin were both received.
+ */
+export const fcffFetchReminder = (lang: Lang, ticker: string, ttm: boolean): string =>
+  t(lang, "fcffManualInputs").replace("{ticker}", ticker) + (ttm ? " " + t(lang, "fcffTtmNote") : "");
+
 /**
  * Messages for the missing fields, in display order. Net debt has its own red notice
  * (a placeholder of 0 overstates the value per share); the currency, which gets no

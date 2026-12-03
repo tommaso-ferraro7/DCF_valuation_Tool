@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyLiveData, missingNotices, roundTo, withoutEdited, MISSING_PLACEHOLDERS, type LiveData, type MissingField } from "./liveData";
+import { applyLiveData, fcffFetchReminder, missingNotices, roundTo, ttmReceived, withoutEdited, MISSING_PLACEHOLDERS, type LiveData, type MissingField } from "./liveData";
 import { calculateDCF } from "./dcf";
 import { DEFAULT_INPUTS } from "./constants";
 
@@ -237,5 +237,19 @@ describe("operating inputs from the fetch", () => {
     expect(fcff.map((n) => n.key)).toEqual(["placeholders", "daEstimated"]);
     expect(fcff[0].text).toContain("Beta (β), Base-Year Revenue ($M)");
     expect(fcff[1].text).toBe("D&A (% of revenue) is an estimate from Yahoo: EBITDA margin − EBIT margin, last 12 months. Verify it.");
+  });
+});
+
+describe("fcffFetchReminder", () => {
+  it("adds the last-12-months note only when revenue and EBIT margin were both received", () => {
+    expect(ttmReceived(["daEstimated"])).toBe(true);
+    expect(ttmReceived(["baseRevenue"])).toBe(false);
+    expect(ttmReceived(["ebitMargin"])).toBe(false);
+    expect(fcffFetchReminder("en", "EXM", true)).toBe(
+      "Revenue growth, capex and net working capital are not fetched: update them for EXM. Revenue and EBIT margin are from the last 12 months (Y5 margin = Y1).",
+    );
+    expect(fcffFetchReminder("en", "EXM", false)).toBe(
+      "Revenue growth, capex and net working capital are not fetched: update them for EXM.",
+    );
   });
 });

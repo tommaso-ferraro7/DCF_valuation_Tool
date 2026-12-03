@@ -20,7 +20,7 @@ import { waccWarnings } from "@/lib/waccWarnings";
 import { blockingErrorKey } from "@/lib/noResult";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { applyLiveData, missingNotices, withoutEdited, type MissingField } from "@/lib/liveData";
+import { applyLiveData, fcffFetchReminder, missingNotices, ttmReceived, withoutEdited, type MissingField } from "@/lib/liveData";
 
 interface Props {
   inputs: DCFInputs;
@@ -94,6 +94,8 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   // After a fetch the FCFF operating inputs still belong to the previous company:
   // remind the user until one of them is edited.
   const [fcffStale, setFcffStale] = useState(false);
+  // Whether the last fetch filled revenue and EBIT margin (decided at fetch time, not after edits).
+  const [ttmFetched, setTtmFetched] = useState(false);
   const editOperating = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => {
     set(k, v);
     setFcffStale(false);
@@ -152,6 +154,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       const { inputs: next, missing } = applyLiveData(inputs, data);
       setInputs(next);
       setMissingFields(missing);
+      setTtmFetched(ttmReceived(missing));
       setFcffStale(true);
       setLastFetched(ticker.trim().toUpperCase());
       toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
@@ -229,7 +232,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
             {fetchError === null && fcffMode && fcffStale && lastFetched && (
               <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
                 <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
-                <span className="text-xs">{t(lang, "fcffManualInputs").replace("{ticker}", lastFetched)}</span>
+                <span className="text-xs">{fcffFetchReminder(lang, lastFetched, ttmFetched)}</span>
               </div>
             )}
           </CardContent>
