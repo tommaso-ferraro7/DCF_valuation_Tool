@@ -7,6 +7,7 @@ import { ScenariosSection, type Scenario } from "@/components/ScenariosSection";
 import { DEFAULT_INPUTS, STORAGE } from "@/lib/constants";
 import { calculateDCF, type DCFInputs } from "@/lib/dcf";
 import type { Lang } from "@/lib/i18n";
+import { withDefaults } from "@/lib/inputs";
 
 const loadJSON = <T,>(key: string, fallback: T): T => {
   try {
@@ -21,8 +22,11 @@ const Index = () => {
   const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem(STORAGE.THEME) as "dark" | "light") || "light");
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(STORAGE.LANG) as Lang) || "en");
   const [active, setActive] = useState<Section>("inputs");
-  const [inputs, setInputs] = useState<DCFInputs>(() => loadJSON(STORAGE.INPUTS, DEFAULT_INPUTS));
-  const [scenarios, setScenarios] = useState<Scenario[]>(() => loadJSON(STORAGE.SCENARIOS, [] as Scenario[]));
+  // withDefaults: inputs saved by an older version may lack newer fields (e.g. the FCFF ones).
+  const [inputs, setInputs] = useState<DCFInputs>(() => withDefaults(loadJSON(STORAGE.INPUTS, DEFAULT_INPUTS)));
+  const [scenarios, setScenarios] = useState<Scenario[]>(() =>
+    loadJSON(STORAGE.SCENARIOS, [] as Scenario[]).map((s) => ({ ...s, inputs: withDefaults(s.inputs) }))
+  );
   const [liveMode, setLiveMode] = useState<boolean>(() => localStorage.getItem(STORAGE.MODE) === "live");
 
   useEffect(() => {
