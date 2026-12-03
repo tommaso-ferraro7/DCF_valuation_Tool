@@ -262,7 +262,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       </Collapsible>
 
       {/* 3-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 lg:items-start gap-4">
         {/* Company */}
         <Card className="rounded-sm">
           <CardHeader className="pb-3">
@@ -378,121 +378,124 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
           </CardContent>
         </Card>
 
-        {/* Discount */}
-        <Card className="rounded-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardDiscount")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "wacc")}</Label>
-                <HelpHint entry={tt.wacc} />
-              </div>
-              <WaccManualInput
-                value={inputs.wacc}
-                onChange={(v) => set("wacc", v)}
-                disabled={inputs.useWaccDecomposition}
-              />              
-              <p className="text-[10px] text-muted-foreground">{t(lang, "waccHelp")}</p>
-            </div>
-            <NumInput label={t(lang, "tgr")} value={inputs.terminalGrowthRate} onChange={(v) => set("terminalGrowthRate", v)} step={0.1} tooltip={tt.terminalGrowthRate} helper={t(lang, "tgrHelp")} />
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "midYear")}</Label>
-                  <HelpHint entry={tt.useMidYear} />
+        {/* Discount + WACC Builder: same column, so the WACC input sits next to its builder */}
+        <div className="space-y-4">
+          {/* Discount */}
+          <Card className="rounded-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardDiscount")}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "wacc")}</Label>
+                  <HelpHint entry={tt.wacc} />
                 </div>
-                <Switch checked={inputs.useMidYear} onCheckedChange={(v) => set("useMidYear", v)} />
+                <WaccManualInput
+                  value={inputs.wacc}
+                  onChange={(v) => set("wacc", v)}
+                  disabled={inputs.useWaccDecomposition}
+                />              
+                <p className="text-[10px] text-muted-foreground">{t(lang, "waccHelp")}</p>
               </div>
-              <p className="text-[10px] text-muted-foreground">{inputs.useMidYear ? t(lang, "midYearOn") : t(lang, "midYearOff")}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              <NumInput label={t(lang, "tgr")} value={inputs.terminalGrowthRate} onChange={(v) => set("terminalGrowthRate", v)} step={0.1} tooltip={tt.terminalGrowthRate} helper={t(lang, "tgrHelp")} />
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "midYear")}</Label>
+                    <HelpHint entry={tt.useMidYear} />
+                  </div>
+                  <Switch checked={inputs.useMidYear} onCheckedChange={(v) => set("useMidYear", v)} />
+                </div>
+                <p className="text-[10px] text-muted-foreground">{inputs.useMidYear ? t(lang, "midYearOn") : t(lang, "midYearOff")}</p>
+              </div>
+            </CardContent>
+          </Card>
 
-      {/* WACC Builder */}
-      <Card className="rounded-sm">
-        <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardWACC")}</CardTitle>
-            <CardDescription className="text-xs mt-1">{t(lang, "waccDecomposition")}</CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">{inputs.useWaccDecomposition ? t(lang, "waccAuto") : t(lang, "waccManual")}</span>
-            <Switch checked={inputs.useWaccDecomposition} onCheckedChange={(v) => set("useWaccDecomposition", v)} />
-          </div>
-        </CardHeader>
-        <CardContent>
-          {!inputs.useWaccDecomposition ? (
-            <div className="text-xs text-muted-foreground py-4 text-center">{t(lang, "waccOff")}</div>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfEquity")}</div>
-                  <NumInput label={t(lang, "rf")} value={inputs.riskFreeRate} onChange={(v) => set("riskFreeRate", v)} step={0.01} tooltip={tt.riskFreeRate} helper={t(lang, "rfHelp")} />
-                  <NumInput label={t(lang, "beta")} value={inputs.beta} onChange={(v) => edit("beta", v)} step={0.01} tooltip={tt.beta} />
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "adjustedBeta")}</Label>
-                      <HelpHint entry={tt.adjustedBeta} />
+          {/* WACC Builder */}
+          <Card className="rounded-sm">
+            <CardHeader className="pb-3 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+              <div>
+                <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardWACC")}</CardTitle>
+                <CardDescription className="text-xs mt-1">{t(lang, "waccDecomposition")}</CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{inputs.useWaccDecomposition ? t(lang, "waccAuto") : t(lang, "waccManual")}</span>
+                <Switch checked={inputs.useWaccDecomposition} onCheckedChange={(v) => set("useWaccDecomposition", v)} />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {!inputs.useWaccDecomposition ? (
+                <div className="text-xs text-muted-foreground py-4 text-center">{t(lang, "waccOff")}</div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-4">
+                    <div className="space-y-2">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfEquity")}</div>
+                      <NumInput label={t(lang, "rf")} value={inputs.riskFreeRate} onChange={(v) => set("riskFreeRate", v)} step={0.01} tooltip={tt.riskFreeRate} helper={t(lang, "rfHelp")} />
+                      <NumInput label={t(lang, "beta")} value={inputs.beta} onChange={(v) => edit("beta", v)} step={0.01} tooltip={tt.beta} />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "adjustedBeta")}</Label>
+                          <HelpHint entry={tt.adjustedBeta} />
+                        </div>
+                        <Switch checked={!!inputs.useAdjustedBeta} onCheckedChange={(v) => set("useAdjustedBeta", v)} />
+                      </div>
+                      <NumInput label={t(lang, "erp")} value={inputs.equityRiskPremium} onChange={(v) => set("equityRiskPremium", v)} step={0.01} tooltip={tt.equityRiskPremium} helper={t(lang, "erpHelp")} />
                     </div>
-                    <Switch checked={!!inputs.useAdjustedBeta} onCheckedChange={(v) => set("useAdjustedBeta", v)} />
+                    <div className="space-y-2">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfDebt")}</div>
+                      <NumInput label={t(lang, "rd")} value={inputs.costOfDebt} onChange={(v) => set("costOfDebt", v)} step={0.01} tooltip={tt.costOfDebt} />
+                      <NumInput label={t(lang, "taxRate")} value={inputs.taxRate} onChange={(v) => set("taxRate", v)} step={0.1} tooltip={tt.taxRate} />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "capitalStructure")}</div>
+                      <NumInput
+                        label={t(lang, "equityWeight")}
+                        value={inputs.equityWeight}
+                        onChange={(v) => edit("equityWeight", v)}
+                        step={1}
+                        tooltip={tt.equityWeight}
+                        helper={`${t(lang, "debtWeightHelp")}${Number((100 - inputs.equityWeight).toFixed(1))}%`}
+                      />
+                    </div>
                   </div>
-                  <NumInput label={t(lang, "erp")} value={inputs.equityRiskPremium} onChange={(v) => set("equityRiskPremium", v)} step={0.01} tooltip={tt.equityRiskPremium} helper={t(lang, "erpHelp")} />
-                </div>
-                <div className="space-y-2">
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfDebt")}</div>
-                  <NumInput label={t(lang, "rd")} value={inputs.costOfDebt} onChange={(v) => set("costOfDebt", v)} step={0.01} tooltip={tt.costOfDebt} />
-                  <NumInput label={t(lang, "taxRate")} value={inputs.taxRate} onChange={(v) => set("taxRate", v)} step={0.1} tooltip={tt.taxRate} />
-                </div>
-                <div className="space-y-2">
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "capitalStructure")}</div>
-                  <NumInput
-                    label={t(lang, "equityWeight")}
-                    value={inputs.equityWeight}
-                    onChange={(v) => edit("equityWeight", v)}
-                    step={1}
-                    tooltip={tt.equityWeight}
-                    helper={`${t(lang, "debtWeightHelp")}${Number((100 - inputs.equityWeight).toFixed(1))}%`}
-                  />
-                </div>
-              </div>
 
-              <div className="bg-primary/5 border border-border rounded-sm p-4 space-y-2">
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">{t(lang, "waccBreakdown")}</div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xs">{t(lang, "re")} = Rf + β × ERP</span>
-                  <span className="font-mono-fin text-sm text-ai">{formatPercent(waccComp.costOfEquity, 2)}</span>
-                </div>
-                <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                  = {formatPercent(inputs.riskFreeRate, 2)} + {waccComp.betaUsed.toFixed(2)} × {formatPercent(inputs.equityRiskPremium, 2)}
-                </div>
-                {inputs.useAdjustedBeta && (
-                  <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                    β = 0.67 × {inputs.beta.toFixed(2)} + 0.33 = {waccComp.betaUsed.toFixed(2)}
+                  <div className="bg-primary/5 border border-border rounded-sm p-4 space-y-2">
+                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">{t(lang, "waccBreakdown")}</div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-xs">{t(lang, "re")} = Rf + β × ERP</span>
+                      <span className="font-mono-fin text-sm text-ai">{formatPercent(waccComp.costOfEquity, 2)}</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
+                      = {formatPercent(inputs.riskFreeRate, 2)} + {waccComp.betaUsed.toFixed(2)} × {formatPercent(inputs.equityRiskPremium, 2)}
+                    </div>
+                    {inputs.useAdjustedBeta && (
+                      <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
+                        β = 0.67 × {inputs.beta.toFixed(2)} + 0.33 = {waccComp.betaUsed.toFixed(2)}
+                      </div>
+                    )}
+                    <div className="flex items-baseline justify-between pt-2">
+                      <span className="text-xs">{t(lang, "rdAfterTax")} = Rd × (1−T)</span>
+                      <span className="font-mono-fin text-sm text-orange-600 dark:text-orange-400">{formatPercent(waccComp.afterTaxCostOfDebt, 2)}</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
+                      = {formatPercent(inputs.costOfDebt, 2)} × (1 − {formatPercent(inputs.taxRate, 0)})
+                    </div>
+                    <div className="flex items-baseline justify-between pt-3 border-t border-border mt-2">
+                      <span className="text-sm font-semibold">WACC</span>
+                      <span className="font-mono-fin text-2xl font-bold text-primary">{formatPercent(waccComp.wacc, 2)}</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
+                      = {inputs.equityWeight}% × {formatPercent(waccComp.costOfEquity, 2)} + {Number((100 - inputs.equityWeight).toFixed(1))}% × {formatPercent(waccComp.afterTaxCostOfDebt, 2)}
+                    </div>
                   </div>
-                )}
-                <div className="flex items-baseline justify-between pt-2">
-                  <span className="text-xs">{t(lang, "rdAfterTax")} = Rd × (1−T)</span>
-                  <span className="font-mono-fin text-sm text-orange-600 dark:text-orange-400">{formatPercent(waccComp.afterTaxCostOfDebt, 2)}</span>
                 </div>
-                <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                  = {formatPercent(inputs.costOfDebt, 2)} × (1 − {formatPercent(inputs.taxRate, 0)})
-                </div>
-                <div className="flex items-baseline justify-between pt-3 border-t border-border mt-2">
-                  <span className="text-sm font-semibold">WACC</span>
-                  <span className="font-mono-fin text-2xl font-bold text-primary">{formatPercent(waccComp.wacc, 2)}</span>
-                </div>
-                <div className="text-[10px] text-muted-foreground font-mono-fin pl-2">
-                  = {inputs.equityWeight}% × {formatPercent(waccComp.costOfEquity, 2)} + {Number((100 - inputs.equityWeight).toFixed(1))}% × {formatPercent(waccComp.afterTaxCostOfDebt, 2)}
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       {/* Validation */}
       {blockingError && (
