@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyLiveData, MISSING_PLACEHOLDERS, type LiveData } from "./liveData";
+import { applyLiveData, missingNotices, withoutEdited, MISSING_PLACEHOLDERS, type LiveData, type MissingField } from "./liveData";
 import { calculateDCF } from "./dcf";
 import { DEFAULT_INPUTS } from "./constants";
 
@@ -103,5 +103,51 @@ describe("applyLiveData", () => {
     const data = { ...full, beta: null, free_cash_flow: Number.NaN } as unknown as LiveData;
     const { missing } = applyLiveData(DEFAULT_INPUTS, data);
     expect(missing).toEqual(["baseFCF", "beta"]);
+  });
+});
+
+describe("withoutEdited", () => {
+  const all: MissingField[] = ["currentPrice", "currency", "sharesOutstanding", "baseFCF", "netDebt", "beta", "totalDebt"];
+
+  it("removes only the field edited by hand", () => {
+    expect(withoutEdited(all, "beta")).toEqual(["currentPrice", "currency", "sharesOutstanding", "baseFCF", "netDebt", "totalDebt"]);
+    expect(withoutEdited(all, "netDebt")).not.toContain("netDebt");
+  });
+
+  it("removes the gross-debt note when the equity weight is edited", () => {
+    expect(withoutEdited(all, "equityWeight")).not.toContain("totalDebt");
+  });
+
+  it("leaves the list unchanged for other fields", () => {
+    expect(withoutEdited(all, "wacc")).toBe(all);
+    expect(withoutEdited(all, "fcfGrowthRate")).toBe(all);
+    expect(withoutEdited(["beta"], "baseFCF")).toEqual(["beta"]);
+  });
+});
+
+describe("missingNotices", () => {
+  it("gives net debt its own danger notice, first", () => {
+    const n = missingNotices("en", ["beta", "netDebt"], "USD");
+    expect(n.map((x) => [x.key, x.level])).toEqual([["netDebt", "danger"], ["placeholders", "warning"]]);
+    expect(n[1].text).toBe("Not received from Yahoo: Beta (β). Placeholder values were used (0, beta 1.0): enter the real ones manually.");
+  });
+
+  it("does not mention placeholder values when only the currency is missing", () => {
+    const n = missingNotices("en", ["currency"], "EUR");
+    expect(n.map((x) => x.key)).toEqual(["currency"]);
+    expect(n[0].text).toBe("Price currency not received from Yahoo: the previous one (EUR) was kept. Check that it is right.");
+    expect(n[0].text).not.toContain("Placeholder");
+  });
+
+  it("lists placeholders and the currency separately when both are missing", () => {
+    const n = missingNotices("it", ["currency", "baseFCF"], "EUR");
+    expect(n.map((x) => x.key)).toEqual(["placeholders", "currency"]);
+    expect(n[0].text).not.toContain("Valuta");
+    expect(n[1].text).toContain("(EUR)");
+  });
+
+  it("is empty when nothing is missing, and the gross-debt note disappears after editing the weight", () => {
+    expect(missingNotices("de", [], "EUR")).toEqual([]);
+    expect(missingNotices("en", withoutEdited(["totalDebt"], "equityWeight"), "EUR")).toEqual([]);
   });
 });

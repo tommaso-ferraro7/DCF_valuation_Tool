@@ -37,7 +37,7 @@ describe("i18n currency labels", () => {
 
   // de and it start from a copy of en, so a key added only to en would silently show English.
   it("translates the newer messages in de and it", () => {
-    const keys = ["missingFields", "missingNetDebt", "missingTotalDebt", "priceCurrency", "v_notMeaningful", "warnFcfNonPositive",
+    const keys = ["missingFields", "missingNetDebt", "missingTotalDebt", "missingCurrency", "copyFailed", "v_notMeaningful", "warnFcfNonPositive",
       "noResult", "copiedToClipboard", "pdfExportFailed", "discountingMid", "discountingEnd", "sensNoValue"];
     for (const key of keys) {
       expect(DICT.en[key]).toBeDefined();

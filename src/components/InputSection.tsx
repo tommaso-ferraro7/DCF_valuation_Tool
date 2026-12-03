@@ -19,7 +19,7 @@ import { marketWeightWarning } from "@/lib/capitalStructure";
 import { waccWarnings } from "@/lib/waccWarnings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { applyLiveData, type MissingField } from "@/lib/liveData";
+import { applyLiveData, missingNotices, withoutEdited, type MissingField } from "@/lib/liveData";
 
 interface Props {
   inputs: DCFInputs;
@@ -54,20 +54,14 @@ const WaccManualInput = ({ value, onChange, disabled }: { value: number; onChang
     />
   );
 };
-// Missing fields shown in the list; net debt and gross debt have their own lines.
-type ListedField = Exclude<MissingField, "netDebt" | "totalDebt">;
-// i18n key of the label shown for each listed field.
-const MISSING_LABEL: Record<ListedField, string> = {
-  currentPrice: "currentPrice",
-  currency: "priceCurrency",
-  sharesOutstanding: "sharesOutstanding",
-  baseFCF: "baseFCF",
-  beta: "beta",
-};
-
 export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, onCalculate }: Props) => {
   const tt = TOOLTIPS[lang];
   const set = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => setInputs({ ...inputs, [k]: v });
+  // A field edited by hand leaves the list of fields missing from the last fetch.
+  const edit = <K extends keyof DCFInputs>(k: K, v: DCFInputs[K]) => {
+    set(k, v);
+    setMissingFields((m) => withoutEdited(m, k));
+  };
 
   const [ticker, setTicker] = useState("");
   const [fetching, setFetching] = useState(false);
@@ -114,9 +108,6 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     if (weightNote) warnings.push(weightNote);
   }
   warnings.push(...waccWarnings(lang, inputs));
-
-  // Net debt and gross debt have their own lines below the fetch box.
-  const missingListed = missingFields.filter((f): f is ListedField => f !== "netDebt" && f !== "totalDebt");
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
@@ -192,23 +183,20 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 {fetchError && <div className="text-[10px] opacity-80 font-mono-fin mt-0.5">{fetchError}</div>}
               </div>
             )}
-            {fetchError === null && missingFields.includes("netDebt") && (
-              <div className="rounded-sm border border-destructive bg-destructive/10 px-3 py-2 flex items-center gap-2 text-destructive">
-                <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
-                <span className="text-sm font-medium">{t(lang, "missingNetDebt")}</span>
-              </div>
-            )}
-            {fetchError === null && missingListed.length > 0 && (
-              <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
-                <span className="text-xs">
-                  {t(lang, "missingFields").replace("{fields}", missingListed.map((f) => tc(lang, MISSING_LABEL[f], inputs.currency)).join(", "))}
-                </span>
-              </div>
-            )}
-            {fetchError === null && missingFields.includes("totalDebt") && (
-              <div className="text-xs text-amber-700 dark:text-amber-400">{t(lang, "missingTotalDebt")}</div>
-            )}
+            {fetchError === null &&
+              missingNotices(lang, missingFields, inputs.currency).map((n) =>
+                n.level === "danger" ? (
+                  <div key={n.key} className="rounded-sm border border-destructive bg-destructive/10 px-3 py-2 flex items-center gap-2 text-destructive">
+                    <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                    <span className="text-sm font-medium">{n.text}</span>
+                  </div>
+                ) : (
+                  <div key={n.key} className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                    <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+                    <span className="text-xs">{n.text}</span>
+                  </div>
+                ),
+              )}
           </CardContent>
         </Card>
       )}
@@ -259,9 +247,9 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 </SelectContent>
               </Select>
             </div>
-            <NumInput label={tc(lang, "currentPrice", inputs.currency)} value={inputs.currentPrice} onChange={(v) => set("currentPrice", v)} step={0.01} tooltip={tt.currentPrice} />
-            <NumInput label={t(lang, "sharesOutstanding")} value={inputs.sharesOutstanding} onChange={(v) => set("sharesOutstanding", v)} tooltip={tt.sharesOutstanding} />
-            <NumInput label={tc(lang, "netDebt", inputs.currency)} value={inputs.netDebt} onChange={(v) => set("netDebt", v)} tooltip={tt.netDebt} helper={t(lang, "netDebtHelp")} />
+            <NumInput label={tc(lang, "currentPrice", inputs.currency)} value={inputs.currentPrice} onChange={(v) => edit("currentPrice", v)} step={0.01} tooltip={tt.currentPrice} />
+            <NumInput label={t(lang, "sharesOutstanding")} value={inputs.sharesOutstanding} onChange={(v) => edit("sharesOutstanding", v)} tooltip={tt.sharesOutstanding} />
+            <NumInput label={tc(lang, "netDebt", inputs.currency)} value={inputs.netDebt} onChange={(v) => edit("netDebt", v)} tooltip={tt.netDebt} helper={t(lang, "netDebtHelp")} />
           </CardContent>
         </Card>
 
@@ -271,7 +259,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
             <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardFCF")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <NumInput label={tc(lang, "baseFCF", inputs.currency)} value={inputs.baseFCF} onChange={(v) => set("baseFCF", v)} tooltip={tt.baseFCF} />
+            <NumInput label={tc(lang, "baseFCF", inputs.currency)} value={inputs.baseFCF} onChange={(v) => edit("baseFCF", v)} tooltip={tt.baseFCF} />
             <NumInput label={t(lang, "fcfGrowthRate")} value={inputs.fcfGrowthRate} onChange={(v) => set("fcfGrowthRate", v)} step={0.1} tooltip={tt.fcfGrowthRate} />
             <div className="border border-border rounded-sm overflow-hidden">
               <div className="bg-muted/50 px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
@@ -345,7 +333,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 <div className="space-y-2">
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold border-b border-border pb-1">{t(lang, "costOfEquity")}</div>
                   <NumInput label={t(lang, "rf")} value={inputs.riskFreeRate} onChange={(v) => set("riskFreeRate", v)} step={0.01} tooltip={tt.riskFreeRate} helper={t(lang, "rfHelp")} />
-                  <NumInput label={t(lang, "beta")} value={inputs.beta} onChange={(v) => set("beta", v)} step={0.01} tooltip={tt.beta} />
+                  <NumInput label={t(lang, "beta")} value={inputs.beta} onChange={(v) => edit("beta", v)} step={0.01} tooltip={tt.beta} />
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <Label className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{t(lang, "adjustedBeta")}</Label>
@@ -365,7 +353,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                   <NumInput
                     label={t(lang, "equityWeight")}
                     value={inputs.equityWeight}
-                    onChange={(v) => set("equityWeight", v)}
+                    onChange={(v) => edit("equityWeight", v)}
                     step={1}
                     tooltip={tt.equityWeight}
                     helper={`${t(lang, "debtWeightHelp")}${Number((100 - inputs.equityWeight).toFixed(1))}%`}

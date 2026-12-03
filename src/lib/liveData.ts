@@ -3,6 +3,7 @@ import { DEFAULT_INPUTS } from "./constants";
 import { mainCurrency, normalizeQuote } from "./currency";
 import { marketEquityWeight } from "./capitalStructure";
 import { mapYahooIndustry } from "./industryMapper";
+import { t, tc, type Lang } from "./i18n";
 
 /** Fields sent by the fetch-live-data edge function (values in millions). Any of them can be missing. */
 export interface LiveData {
@@ -99,4 +100,51 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
     },
     missing,
   };
+};
+
+/**
+ * Missing fields after the user edits an input by hand: the edited field leaves the list.
+ * Editing the equity weight also removes the gross-debt note (the 70% default is no longer in use).
+ * The currency has no input on the page, so it can only leave the list with a new fetch.
+ */
+export const withoutEdited = (missing: MissingField[], edited: keyof DCFInputs): MissingField[] => {
+  const cleared: MissingField | null =
+    edited === "equityWeight" ? "totalDebt"
+    : (Object.prototype.hasOwnProperty.call(MISSING_PLACEHOLDERS, edited) ? (edited as MissingField) : null);
+  return cleared && missing.includes(cleared) ? missing.filter((f) => f !== cleared) : missing;
+};
+
+// Fields that got a placeholder value and are shown together in one list.
+type PlaceholderField = keyof typeof MISSING_PLACEHOLDERS;
+const LISTED: { field: Exclude<PlaceholderField, "netDebt">; label: string }[] = [
+  { field: "currentPrice", label: "currentPrice" },
+  { field: "sharesOutstanding", label: "sharesOutstanding" },
+  { field: "baseFCF", label: "baseFCF" },
+  { field: "beta", label: "beta" },
+];
+
+export interface MissingNotice {
+  key: "netDebt" | "placeholders" | "currency" | "totalDebt";
+  level: "danger" | "warning";
+  text: string;
+}
+
+/**
+ * Messages for the missing fields, in display order. Net debt has its own red notice
+ * (a placeholder of 0 overstates the value per share); the currency, which gets no
+ * placeholder, has its own text, so the placeholder list is shown only when it is not empty.
+ */
+export const missingNotices = (lang: Lang, missing: MissingField[], currency: string): MissingNotice[] => {
+  const out: MissingNotice[] = [];
+  if (missing.includes("netDebt")) out.push({ key: "netDebt", level: "danger", text: t(lang, "missingNetDebt") });
+  const listed = LISTED.filter((l) => missing.includes(l.field));
+  if (listed.length > 0) {
+    const fields = listed.map((l) => tc(lang, l.label, currency)).join(", ");
+    out.push({ key: "placeholders", level: "warning", text: t(lang, "missingFields").replace("{fields}", fields) });
+  }
+  if (missing.includes("currency")) {
+    out.push({ key: "currency", level: "warning", text: t(lang, "missingCurrency").replace("{code}", currency) });
+  }
+  if (missing.includes("totalDebt")) out.push({ key: "totalDebt", level: "warning", text: t(lang, "missingTotalDebt") });
+  return out;
 };

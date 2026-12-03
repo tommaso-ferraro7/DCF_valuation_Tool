@@ -49,8 +49,12 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
             size="sm"
             className="rounded-sm"
             onClick={async () => {
-              await exportResultsToClipboard(inputs, result);
-              toast.success(t(lang, "copiedToClipboard"));
+              try {
+                await exportResultsToClipboard(inputs, result);
+                toast.success(t(lang, "copiedToClipboard"));
+              } catch {
+                toast.error(t(lang, "copyFailed"));
+              }
             }}
           >
             <Clipboard strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
