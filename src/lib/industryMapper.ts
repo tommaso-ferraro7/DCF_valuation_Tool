@@ -7,14 +7,15 @@ import { INDUSTRY_KEYS } from "@/lib/constants";
 
 type IndustryKey = (typeof INDUSTRY_KEYS)[number];
 
-/** * Lower-cased keyword fragments → canonical bucket.
+/**
+ * Lower-cased keywords → canonical bucket, matched as whole words (see hasKeyword).
  * L'ordine è importante: le categorie più specifiche o "pesanti" (come Technology) 
  * dovrebbero stare in alto.
  */
 const RULES: Array<{ keywords: string[]; bucket: IndustryKey }> = [
   {
     keywords: [
-      "software", "technology", "semiconductor", "tech", "internet",
+      "software", "technology", "semiconductor", "tech", "technical", "internet",
       "electronic", "electronics", "computer", "hardware", "telecom", 
       "communication", "information", "it service", "data processing", 
       "cloud", "ai", "artificial intelligence", "cybersecurity",
@@ -23,7 +24,7 @@ const RULES: Array<{ keywords: string[]; bucket: IndustryKey }> = [
   },
   {
     keywords: [
-      "health", "drug", "pharma", "biotech", "medical", "hospital",
+      "health", "healthcare", "drug", "pharma", "pharmaceutical", "biotech", "biotechnology", "medical", "hospital",
       "diagnostics", "life science", "therapeutics", "clinical",
       "healthcare plan", "managed care",
     ],
@@ -70,19 +71,26 @@ const RULES: Array<{ keywords: string[]; bucket: IndustryKey }> = [
   },
 ];
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * True when the keyword appears as whole word(s) in the text, optionally plural
+ * ("bank" matches "Banks"). Never inside another word: "ai" does not match "Retail"
+ * or "Airlines", "it service" does not match "Credit Services".
+ */
+export const hasKeyword = (lower: string, kw: string): boolean =>
+  new RegExp(`(^|[^a-z0-9])${escapeRegExp(kw)}(s|es)?(?![a-z0-9])`).test(lower);
+
 export function mapYahooIndustry(raw: string | undefined | null): IndustryKey {
   if (!raw) return "Industrials";
 
   const lower = raw.toLowerCase();
 
-  // Cerchiamo una corrispondenza nelle regole
   for (const { keywords, bucket } of RULES) {
-    if (keywords.some((kw) => lower.includes(kw))) {
+    if (keywords.some((kw) => hasKeyword(lower, kw))) {
       return bucket;
     }
   }
 
-  // Se è un ticker tecnologico che è sfuggito (es. semiconduttori specifici), 
-  // facciamo un ultimo controllo manuale o usiamo Industrials come fallback.
-  return "Industrials"; 
+  return "Industrials";
 }
