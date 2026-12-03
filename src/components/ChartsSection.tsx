@@ -96,8 +96,8 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
             </BarChart>
           </ResponsiveContainer>
           <div className="flex gap-4 justify-center text-xs text-muted-foreground pt-2">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-1" /> PV of FCF</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-4" /> PV of Terminal Value</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-1" /> {t(lang, "legendPvFlows")}</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-chart-4" /> {t(lang, "legendPvTv")}</span>
           </div>
         </CardContent>
       </Card>
@@ -120,7 +120,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
             <table className="w-full text-xs font-mono-fin">
               <thead>
                 <tr>
-                  <th className="px-2 py-2 text-[10px] text-muted-foreground text-left">WACC ↓ \ TGR →</th>
+                  <th className="px-2 py-2 text-[10px] text-muted-foreground text-left">{t(lang, "sensAxis")}</th>
                   {grid[0].map((c, i) => (
                     <th key={i} className="px-2 py-2 text-[10px] text-muted-foreground text-center font-medium">
                       {formatPercent(c.tgr, 2)}
@@ -183,7 +183,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
                 contentStyle={TOOLTIP_STYLE}
                 // Bars are [low, high] ranges: the tooltip shows the signed step instead.
                 formatter={(_v: unknown, _name: string, item: { payload?: WaterfallRow }) =>
-                  [formatBillions(item.payload?.value, 2, currency), "PV"]}
+                  [formatBillions(item.payload?.value, 2, currency), t(lang, "pvShort")]}
                 cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
               />
               <Bar dataKey="range" radius={[2, 2, 0, 0]}>

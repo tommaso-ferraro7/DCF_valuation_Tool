@@ -71,7 +71,7 @@ export const Sidebar = ({ active, setActive, lang, setLang, theme, setTheme }: P
             ) : (
               <Moon strokeWidth={1.5} className="h-4 w-4 mr-2" />
             )}
-            {theme === "dark" ? "Light" : "Dark"}
+            {theme === "dark" ? t(lang, "themeLight") : t(lang, "themeDark")}
           </Button>
         </div>
       </aside>
@@ -89,7 +89,13 @@ export const Sidebar = ({ active, setActive, lang, setLang, theme, setTheme }: P
                 {LANGS.map((l) => <SelectItem key={l.code} value={l.code}>{l.code.toUpperCase()}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="icon" className="rounded-sm h-7 w-7" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-sm h-7 w-7"
+              aria-label={theme === "dark" ? t(lang, "themeLight") : t(lang, "themeDark")}
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            >
               {theme === "dark" ? <Sun strokeWidth={1.5} className="h-4 w-4" /> : <Moon strokeWidth={1.5} className="h-4 w-4" />}
             </Button>
           </div>

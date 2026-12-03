@@ -416,7 +416,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
         <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
           <div>
             <CardTitle className="text-sm font-semibold uppercase tracking-wide">{t(lang, "cardWACC")}</CardTitle>
-            <CardDescription className="text-xs mt-1">CAPM-based decomposition</CardDescription>
+            <CardDescription className="text-xs mt-1">{t(lang, "waccDecomposition")}</CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">{inputs.useWaccDecomposition ? t(lang, "waccAuto") : t(lang, "waccManual")}</span>

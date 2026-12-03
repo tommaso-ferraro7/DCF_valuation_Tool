@@ -42,7 +42,8 @@ describe("i18n currency labels", () => {
       "fcffMode", "fcffModeOn", "fcffModeOff", "baseRevenue", "revenueGrowth", "ebitMargin", "daPct", "capexPct", "nwcPct",
       "fcffTaxHelp", "fcffTaxNote", "fcffPreview", "revenueShort", "fcffManualInputs", "errRevenue", "warnFcff5NonPositive",
       "buildUp", "growthPct", "ebitMarginPct", "taxes", "plusDA", "tvShare", "impliedMultiple", "warnTvShareHigh", "warnTvShareOver100",
-      "model", "modelSimple", "growthCol"];
+      "model", "modelSimple", "growthCol",
+      "cardWACC", "waccAuto", "waccDecomposition", "themeLight", "themeDark", "legendPvFlows", "legendPvTv", "sensAxis", "pvShort"];
     for (const key of keys) {
       expect(DICT.en[key]).toBeDefined();
       for (const l of ["de", "it"] as const) {
