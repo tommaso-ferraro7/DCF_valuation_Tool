@@ -40,7 +40,8 @@ describe("i18n currency labels", () => {
     const keys = ["missingFields", "missingNetDebt", "missingTotalDebt", "missingCurrency", "copyFailed", "v_notMeaningful", "warnFcfNonPositive",
       "noResult", "copiedToClipboard", "pdfExportFailed", "discountingMid", "discountingEnd", "sensNoValue",
       "fcffMode", "fcffModeOn", "fcffModeOff", "baseRevenue", "revenueGrowth", "ebitMargin", "daPct", "capexPct", "nwcPct",
-      "fcffTaxHelp", "fcffTaxNote", "fcffPreview", "revenueShort", "fcffManualInputs", "errRevenue", "warnFcff5NonPositive"];
+      "fcffTaxHelp", "fcffTaxNote", "fcffPreview", "revenueShort", "fcffManualInputs", "errRevenue", "warnFcff5NonPositive",
+      "buildUp", "growthPct", "ebitMarginPct", "taxes", "plusDA", "tvShare", "impliedMultiple", "warnTvShareHigh", "warnTvShareOver100"];
     for (const key of keys) {
       expect(DICT.en[key]).toBeDefined();
       for (const l of ["de", "it"] as const) {

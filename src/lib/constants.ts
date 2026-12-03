@@ -60,4 +60,5 @@ export const VALIDATION = {
   PRICE_MIN: 0,
   BETA_MIN: 0.3,
   BETA_MAX: 2.5,
+  TV_SHARE_HIGH: 85, // % of EV from the PV of terminal value
 };
