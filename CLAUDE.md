@@ -42,17 +42,16 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (Fase 1: punti 10, 17, 24; push di tutti e due). Ultimo commit di codice: a5417c5. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
-- Chiusi: punti 1–7, 10–13, 15, 17, 18, 19, 22, 24 (Fase 1 chiusa). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v7 (parse.ts).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (92 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, edge function parse.ts).
-- Fase 1 (2026-12-03): campi mancanti dopo il Fetch = segnaposto (0, beta 1) + elenco in 3 lingue che si svuota modificando il campo, riquadro rosso per il debito netto (src/lib/liveData.ts); verdetto NOT_MEANINGFUL e avviso con FCF base <= 0 (equity < 0 con FCF > 0 tiene il verdetto); messaggi tradotti, motivo del risultato mancante (src/lib/noResult.ts); PDF e appunti restano in inglese. Provato da lei in locale (ANT, 7203.T, AAPL, TGR = WACC, IT e DE).
-- Prossimo: da scegliere tra 9 (FCFF), 20, 21, 23, 25, 26 (README per ultimo).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (Fase 2: modulo FCFF; push di tutti e due). Ultimo commit di codice: 237d6ef. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–7, 9–13, 15, 17, 18, 19, 22, 24 (Fase 1 e Fase 2 chiuse). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v7 (parse.ts).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (138 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, inputs, plausibility, waterfall, scenarioView, pdfExport, edge function parse.ts).
+- Fase 2 (2026-12-03): modalità "Operating (FCFF)" accanto a Simple (default): ricavi, crescita e margine EBIT lineari Y1→Y5, D&A/capex/NWC in % dei ricavi, imposte solo su EBIT positivo; sconto e TV in comune (dcf.ts). Quota TV sull'EV (avviso > 85%, > 100%), multiplo TV/EBITDA Y5, waterfall con barre negative, modello negli scenari, PDF e appunti. Test C1/C2 con valori esatti. Provato da lei in locale (default 242.2, C1, C2, Fetch, grafici, PDF, scenari).
+- Prossimo: da scegliere tra 20, 21, 23, 25, 26, 27 (README per ultimo).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
    1) Titolo + una riga, link al sito, badge essenziali. 2) Screenshot in docs/screenshots/ (li fa lei). 3) What it does: input manuali o live, WACC CAPM o manuale, EV/equity/valore per azione/upside (±5%), matrice 5×5, grafici, scenari, PDF e appunti, EN/DE/IT, tema chiaro/scuro, dati nel browser. 4) The model: FCF a 5 anni, mid-year (t − 0.5), Gordon scontato con lo stesso esponente, EV → equity → per azione, formula WACC con esempio 6.7725%, unità (milioni, percento), casi senza risultato. 5) Testing: test su dcf.ts + tsc/build/lint. 6) Getting started: Node 24, npm install, .env.example (solo nomi), npm run dev (verificare cosa funziona senza Supabase). 7) Architecture: file principali. 8) Live data & limitations: Yahoo non ufficiale, punti 17/18/19, non è consulenza finanziaria. 9) Roadmap: FCFF, messaggi tradotti. 10) Tech stack.
    Già deciso: link https://dcf-valuation-tool-cdo4-tau.vercel.app; licenza MIT, "Tommaso Ferraro 2026"; sezione sui limiti sì; dati di default = "illustrative figures, not real data"; valori dei test = "computed independently of the app code".
-9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
