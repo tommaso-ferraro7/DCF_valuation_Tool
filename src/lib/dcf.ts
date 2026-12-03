@@ -2,6 +2,7 @@ export interface DCFInputs {
   companyName: string;
   industry: string;
   currency: string; // es. "EUR", "USD", "JPY"
+  financialCurrency?: string; // currency of the financial statements (live data only), if known
   currentPrice: number;
   sharesOutstanding: number; // millions
   baseFCF: number; // M (in inputs.currency)

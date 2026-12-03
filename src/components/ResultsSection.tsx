@@ -1,11 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clipboard, FileDown } from "lucide-react";
+import { AlertTriangle, Clipboard, FileDown } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { formatCurrency, formatMillions, formatNumber, formatPercent } from "@/lib/formatters";
 import { t, tc, type Lang } from "@/lib/i18n";
 import { exportPDF, exportResultsToClipboard } from "@/lib/pdfExport";
+import { currencyMismatchWarning } from "@/lib/currency";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
     );
   }
   const upPositive = result.upsideDownside >= 0;
+  const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   const verdictMap = { UNDERVALUED: "v_under", OVERVALUED: "v_over", FAIRLY_VALUED: "v_fair" } as const;
   const verdictColor =
     result.verdict === "UNDERVALUED"
@@ -88,6 +90,14 @@ export const ResultsSection = ({ inputs, result, lang }: Props) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Price and statements in different currencies: upside and verdict are not reliable */}
+      {mismatch && (
+        <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-4 py-2 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+          <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
+          <span className="text-xs">{mismatch}</span>
+        </div>
+      )}
 
       {/* Breakdown table */}
       <Card className="rounded-sm">

@@ -85,6 +85,7 @@ const en: Dict = {
   warnGrowth: "Growth rate above 15% is very aggressive",
   warnTGR: "Terminal growth above 3% exceeds typical GDP",
   warnFCF: "FCF above {cur}100B — please verify",
+  warnCurrencyMismatch: "Financial statements are in {fin}, the share price is in {price}: convert FCF and net debt to {price} before relying on the result.",
   // Results
   exportClipboard: "Copy Results",
   exportPDF: "Export PDF",
@@ -211,6 +212,7 @@ const de: Dict = {
   warnGrowth: "Wachstumsrate über 15 % ist sehr aggressiv",
   warnTGR: "Endwachstum über 3 % übersteigt typisches BIP",
   warnFCF: "FCF über {cur}100 Mrd. — bitte prüfen",
+  warnCurrencyMismatch: "Die Abschlüsse sind in {fin}, der Aktienkurs in {price}: FCF und Nettoverschuldung vor der Auswertung in {price} umrechnen.",
   exportClipboard: "Ergebnisse kopieren",
   exportPDF: "PDF exportieren",
   intrinsicValue: "Innerer Wert / Aktie",
@@ -333,6 +335,7 @@ const it: Dict = {
   warnGrowth: "Crescita oltre il 15% è molto aggressiva",
   warnTGR: "Crescita terminale sopra il 3% supera il PIL tipico",
   warnFCF: "FCF sopra {cur}100Mld — verifica i dati",
+  warnCurrencyMismatch: "Il bilancio è in {fin}, il prezzo dell'azione in {price}: converti FCF e debito netto in {price} prima di usare il risultato.",
   exportClipboard: "Copia risultati",
   exportPDF: "Esporta PDF",
   intrinsicValue: "Valore intrinseco / azione",

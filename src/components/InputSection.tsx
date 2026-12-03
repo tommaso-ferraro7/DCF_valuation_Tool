@@ -14,6 +14,7 @@ import type { DCFInputs } from "@/lib/dcf";
 import { DEFAULT_INPUTS, INDUSTRY_KEYS, VALIDATION } from "@/lib/constants";
 import { TOOLTIPS, t, tc, type Lang } from "@/lib/i18n";
 import { formatMillions, formatPercent } from "@/lib/formatters";
+import { currencyMismatchWarning, normalizeQuote } from "@/lib/currency";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { mapYahooIndustry } from "@/lib/industryMapper";
@@ -90,6 +91,8 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   if (inputs.fcfGrowthRate > VALIDATION.GROWTH_HIGH) warnings.push(t(lang, "warnGrowth"));
   if (inputs.terminalGrowthRate > VALIDATION.TGR_HIGH) warnings.push(t(lang, "warnTGR"));
   if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
+  const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
+  if (mismatch) warnings.push(mismatch);
 
   const fetchTicker = async () => {
     if (!ticker.trim()) return;
@@ -101,11 +104,15 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Fetch failed");
+      // Prices quoted in pence/cents/agorot are converted to the main unit.
+      const quote = normalizeQuote({ price: data.current_price, currency: data.currency });
       setInputs({
         ...inputs,
         companyName: data.company_name ?? inputs.companyName,
-        currentPrice: data.current_price ?? inputs.currentPrice,
-        currency: data.currency ?? inputs.currency,
+        currentPrice: quote.price ?? inputs.currentPrice,
+        currency: quote.currency ?? inputs.currency,
+        // Not sent by the published edge function yet: undefined means "unknown", so no warning.
+        financialCurrency: data.financial_currency ?? undefined,
         sharesOutstanding: data.shares_outstanding ?? inputs.sharesOutstanding,
         baseFCF: data.free_cash_flow ?? inputs.baseFCF,
         industry: mapYahooIndustry(data.industry ?? null),

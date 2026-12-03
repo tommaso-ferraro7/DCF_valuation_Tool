@@ -1,6 +1,7 @@
 import type { DCFInputs } from "./dcf";
 import type { DCFResult } from "./dcf";
 import { formatCurrency, formatNumber, formatPercent, formatMillions } from "./formatters";
+import { currencyMismatchWarning } from "./currency";
 
 export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
   // Load jsPDF only when the user exports, to keep it out of the initial bundle.
@@ -24,8 +25,20 @@ export const exportPDF = async (inputs: DCFInputs, result: DCFResult) => {
   doc.text(`${inputs.companyName} • ${inputs.industry} • ${date}`, 14, 25);
   doc.setTextColor(0);
 
+  // The PDF is in English, so the warning uses the English text.
+  const mismatch = currencyMismatchWarning("en", inputs.currency, inputs.financialCurrency);
+  let startY = 32;
+  if (mismatch) {
+    doc.setFontSize(9);
+    doc.setTextColor(180, 0, 0);
+    const lines = doc.splitTextToSize(mismatch, 182);
+    doc.text(lines, 14, 31);
+    doc.setTextColor(0);
+    startY = 31 + lines.length * 4 + 3;
+  }
+
   autoTable(doc, {
-    startY: 32,
+    startY,
     head: [["Key Metric", "Value"]],
     body: [
       ["Intrinsic Value / Share", money(result.intrinsicValuePerShare, 2)],
