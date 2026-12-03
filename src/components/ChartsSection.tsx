@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bar, BarChart, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell, LabelList } from "recharts";
 import { Info } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { generateSensitivityGrid } from "@/lib/dcf";
@@ -50,7 +50,17 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
     [result]
   );
   const grid = useMemo(() => generateSensitivityGrid(inputs), [inputs]);
-  const waterfall = useMemo(() => (result ? waterfallRows(result) : []), [result]);
+  // Label above each bar: signed step for years and TV, plain total for EV.
+  const waterfall = useMemo(
+    () =>
+      result
+        ? waterfallRows(result).map((r) => ({
+            ...r,
+            label: (r.kind !== "ev" && r.value > 0 ? "+" : "") + formatBillions(r.value, 1, inputs.currency),
+          }))
+        : [],
+    [result, inputs.currency]
+  );
 
   if (!result) {
     return (
@@ -211,7 +221,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
               .replace("{flow}", flow)}
           />
           <ResponsiveContainer width="100%" height={300}>
-            <ComposedChart data={waterfall} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+            <ComposedChart data={waterfall} margin={{ top: 24, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} vertical={false} />
               <XAxis dataKey="name" tick={TICK} stroke="hsl(var(--muted-foreground))" />
               <YAxis tick={TICK} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => formatBillions(v, 1, currency)} />
@@ -226,6 +236,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
                 {waterfall.map((d, i) => (
                   <Cell key={i} fill={d.kind === "tv" ? "hsl(var(--chart-4))" : d.kind === "ev" ? "hsl(var(--chart-1))" : "hsl(var(--chart-2))"} />
                 ))}
+                <LabelList dataKey="label" position="top" style={{ ...TICK, fontSize: 10, fill: "hsl(var(--foreground))" }} />
               </Bar>
             </ComposedChart>
           </ResponsiveContainer>
