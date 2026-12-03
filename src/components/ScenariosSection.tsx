@@ -8,6 +8,7 @@ import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { t, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { growthLabel, modelLabel } from "@/lib/scenarioView";
 
 export interface Scenario {
   id: string;
@@ -82,7 +83,7 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm">{s.name}</CardTitle>
                   <CardDescription className="text-xs">
-                    {s.inputs.companyName} • {s.date}
+                    {s.inputs.companyName} • {s.date} • {modelLabel(lang, s.inputs)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
@@ -125,7 +126,8 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
                   <thead>
                     <tr className="border-y border-border bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground">
                       <th className="text-left px-3 py-2">Name</th>
-                      <th className="text-right px-3 py-2">FCF g</th>
+                      <th className="text-left px-3 py-2">{t(lang, "model")}</th>
+                      <th className="text-right px-3 py-2">{t(lang, "growthCol")}</th>
                       <th className="text-right px-3 py-2">WACC</th>
                       <th className="text-right px-3 py-2">TGR</th>
                       <th className="text-right px-3 py-2">{t(lang, "intrinsicValue")}</th>
@@ -137,7 +139,8 @@ export const ScenariosSection = ({ scenarios, setScenarios, inputs, result, onLo
                     {scenarios.map((s) => (
                       <tr key={s.id} className="border-b border-border hover:bg-muted/30">
                         <td className="px-3 py-2 font-sans">{s.name}</td>
-                        <td className="px-3 py-2 text-right">{formatPercent(s.inputs.fcfGrowthRate)}</td>
+                        <td className="px-3 py-2 font-sans">{modelLabel(lang, s.inputs)}</td>
+                        <td className="px-3 py-2 text-right">{growthLabel(s.inputs)}</td>
                         <td className="px-3 py-2 text-right">{formatPercent(s.inputs.wacc)}</td>
                         <td className="px-3 py-2 text-right">{formatPercent(s.inputs.terminalGrowthRate)}</td>
                         <td className="px-3 py-2 text-right">{formatCurrency(s.result.intrinsicValuePerShare, 2, s.inputs.currency)}</td>
