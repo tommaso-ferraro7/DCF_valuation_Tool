@@ -42,24 +42,21 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (punti 19 e 22; push di tutti e due). Ultimo commit di codice: 6ec9ee7. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
-- Chiusi: punti 1–7, 11, 12, 13, 15, 18, 19, 22. Solo npm, Node 24 come Vercel. .env fuori da git (variabili su Vercel verificate il 2026-12-02).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (67 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, edge function parse.ts).
-- Punti 19 e 22 (2026-12-03): edge function v7 (parse.ts puro), net_debt = totalDebt − totalCash di Yahoo (ultimo trimestre; prima cassa = 0 → debito lordo), nuovi total_debt/total_cash; peso equity di mercato E/(E+D) solo con valute uguali (altrimenti 70% + avviso); beta di Blume opzionale (spento); avvisi su beta, Re < Rf, Rf 2.5 fuori dall'euro. Provato in locale su AAPL, ASML, SHEL.L (con Blume).
-- Prossimo: da scegliere tra 17, 24, 25, 9 (README per ultimo).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (Fase 1: punti 10, 17, 24; push di tutti e due). Ultimo commit di codice: a5417c5. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–7, 10–13, 15, 17, 18, 19, 22, 24 (Fase 1 chiusa). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v7 (parse.ts).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (92 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, edge function parse.ts).
+- Fase 1 (2026-12-03): campi mancanti dopo il Fetch = segnaposto (0, beta 1) + elenco in 3 lingue che si svuota modificando il campo, riquadro rosso per il debito netto (src/lib/liveData.ts); verdetto NOT_MEANINGFUL e avviso con FCF base <= 0 (equity < 0 con FCF > 0 tiene il verdetto); messaggi tradotti, motivo del risultato mancante (src/lib/noResult.ts); PDF e appunti restano in inglese. Provato da lei in locale (ANT, 7203.T, AAPL, TGR = WACC, IT e DE).
+- Prossimo: da scegliere tra 9 (FCFF), 20, 21, 23, 25, 26 (README per ultimo).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
    1) Titolo + una riga, link al sito, badge essenziali. 2) Screenshot in docs/screenshots/ (li fa lei). 3) What it does: input manuali o live, WACC CAPM o manuale, EV/equity/valore per azione/upside (±5%), matrice 5×5, grafici, scenari, PDF e appunti, EN/DE/IT, tema chiaro/scuro, dati nel browser. 4) The model: FCF a 5 anni, mid-year (t − 0.5), Gordon scontato con lo stesso esponente, EV → equity → per azione, formula WACC con esempio 6.7725%, unità (milioni, percento), casi senza risultato. 5) Testing: test su dcf.ts + tsc/build/lint. 6) Getting started: Node 24, npm install, .env.example (solo nomi), npm run dev (verificare cosa funziona senza Supabase). 7) Architecture: file principali. 8) Live data & limitations: Yahoo non ufficiale, punti 17/18/19, non è consulenza finanziaria. 9) Roadmap: FCFF, messaggi tradotti. 10) Tech stack.
    Già deciso: link https://dcf-valuation-tool-cdo4-tau.vercel.app; licenza MIT, "Tommaso Ferraro 2026"; sezione sui limiti sì; dati di default = "illustrative figures, not real data"; valori dei test = "computed independently of the app code".
 9. Modulo FCFF: EBIT, imposte, D&A, capex, capitale circolante, con test.
-10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
-17. FCF base negativo: oggi la crescita costante fa crescere le perdite e Gordon dà un valore terminale negativo. Avviso nell'interfaccia quando baseFCF <= 0; soluzione vera nel modulo FCFF (punto 9) con flussi anno per anno.
 20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
-24. Fetch con campi mancanti (es. ANT senza beta e FCF): oggi restano i valori dell'azienda precedente senza avviso. Va segnalato quali campi non sono arrivati.
 25. CI: type-check dell'edge function (deno check con setup-deno nella GitHub Action) e aggiornare actions/checkout e actions/setup-node alla versione che usa Node 24 (avviso di GitHub: Node 20 deprecato).
 26. Edge function, al prossimo deploy: se Yahoo non manda il settore, mandare un valore vuoto invece di "Industrials" (parse.ts), così il sito può elencarlo tra i campi non arrivati (punto 24).
 
