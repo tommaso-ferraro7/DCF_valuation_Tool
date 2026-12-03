@@ -42,11 +42,11 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (Fase 2: modulo FCFF; push di tutti e due). Ultimo commit di codice: 237d6ef. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
-- Chiusi: punti 1–7, 9–13, 15, 17, 18, 19, 22, 24 (Fase 1 e Fase 2 chiuse). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v7 (parse.ts).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (138 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, inputs, plausibility, waterfall, scenarioView, pdfExport, edge function parse.ts).
-- Fase 2 (2026-12-03): modalità "Operating (FCFF)" accanto a Simple (default): ricavi, crescita e margine EBIT lineari Y1→Y5, D&A/capex/NWC in % dei ricavi, imposte solo su EBIT positivo; sconto e TV in comune (dcf.ts). Quota TV sull'EV (avviso > 85%, > 100%), multiplo TV/EBITDA Y5, waterfall con barre negative, modello negli scenari, PDF e appunti. Test C1/C2 con valori esatti. Provato da lei in locale (default 242.2, C1, C2, Fetch, grafici, PDF, scenari).
-- Prossimo: da scegliere tra 20, 21, 23, 25, 26, 27 (README per ultimo).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (Fase 3: difetti, design e punto 27; push di tutti e due). Ultimo commit di codice: b5072ce. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–7, 9–13, 15, 17, 18, 19, 22, 24, 27 (Fasi 1, 2 e 3 chiuse). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v9 (2026-12-03): codice identico al repo (download + diff), aggiunge total_revenue, operating_margin, da_pct_revenue (stima); la v8 non è mai stata vista, causa non verificata.
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (166 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, inputs, plausibility, waterfall, scenarioView, pdfExport, sensitivityColor, pvSplit, edge function parse.ts).
+- Fase 3 (2026-12-03): scritte IT/DE rimaste tradotte; soglia TV unica da VALIDATION (85%); testi FCF/FCFF secondo la modalità; Fetch arrotondato (prezzo 2 decimali, 4 sotto 1, pence arrotondati prima della conversione; azioni 3; importi 0,1 M; beta e % 2); matrice con colore proporzionale allo scostamento (sensitivityColor.ts); grafico PV con barra unica flussi/TV (pvSplit.ts) e barre per anno; valori sul waterfall; WACC Builder sotto il tasso di sconto. Punto 27: il Fetch compila ricavi, margine EBIT (Y1 = Y5) e D&A stimata (margine EBITDA − EBIT, avviso "da verificare"), solo in FCFF gli avvisi. Provato da lei in locale: chiaro/scuro, IT/DE, telefono, AAPL (478,834 / 33.01 / 2.8), JPM senza D&A.
+- Prossimo: da scegliere tra 20, 21, 23, 25, 26, 28 (README per ultimo).
 
 ## IN SOSPESO (uno alla volta)
 8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
@@ -58,7 +58,7 @@
 23. Edge function aperta a tutti (verify_jwt spento): valutare di attivarlo, il client supabase.functions.invoke manda già la chiave publishable.
 25. CI: type-check dell'edge function (deno check con setup-deno nella GitHub Action) e aggiornare actions/checkout e actions/setup-node alla versione che usa Node 24 (avviso di GitHub: Node 20 deprecato).
 26. Edge function, al prossimo deploy: se Yahoo non manda il settore, mandare un valore vuoto invece di "Industrials" (parse.ts), così il sito può elencarlo tra i campi non arrivati (punto 24).
-27. Precompilare ricavi e margine operativo in modalità FCFF da Yahoo (financialData.totalRevenue, operatingMargins), al prossimo deploy della funzione.
+28. Società finanziarie (settore Financial Services, es. JPM): avviso che FCFF/WACC non sono adatti alle banche, con rimando a un modello a dividendi (DDM). Per JPM Yahoo non manda né FCF né D&A stimata (verificato 2026-12-03).
 
 ## Architettura, comandi e gotchas
 
