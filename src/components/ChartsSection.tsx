@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { Info } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
-import { generateSensitivityGrid, getSensitivityColor } from "@/lib/dcf";
+import { generateSensitivityGrid } from "@/lib/dcf";
+import { SENSITIVITY_LEGEND_GRADIENT, sensitivityCellLook } from "@/lib/sensitivityColor";
 import { VALIDATION } from "@/lib/constants";
 import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
 import { t, tc, type Lang } from "@/lib/i18n";
@@ -139,28 +140,35 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
                     <th className="px-2 py-2 text-[10px] text-muted-foreground text-left font-medium">
                       {formatPercent(row[0].wacc, 2)}
                     </th>
-                    {row.map((c, ci) => (
-                      <td
-                        key={ci}
-                        className={cn(
-                          "px-2 py-2 text-center text-xs font-medium",
-                          getSensitivityColor(c.diffPct),
-                          c.isBase && "ring-2 ring-primary ring-inset"
-                        )}
-                        title={c.intrinsicValue === null ? t(lang, "sensNoValue") : undefined}
-                      >
-                        {c.intrinsicValue !== null ? formatCurrency(c.intrinsicValue, 1, currency) : "—"}
-                      </td>
-                    ))}
+                    {row.map((c, ci) => {
+                      const look = sensitivityCellLook(c.diffPct);
+                      return (
+                        <td
+                          key={ci}
+                          className={cn(
+                            "px-2 py-2 text-center text-xs font-medium border border-border/40",
+                            look.className,
+                            c.isBase && "ring-2 ring-primary ring-inset font-semibold"
+                          )}
+                          style={look.style}
+                          title={c.intrinsicValue === null ? t(lang, "sensNoValue") : undefined}
+                        >
+                          {c.intrinsicValue !== null ? formatCurrency(c.intrinsicValue, 1, currency) : "—"}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap gap-3 justify-center text-[10px] text-muted-foreground pt-3">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-green-600" /> {t(lang, "legendUnder")}</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-zinc-500" /> {t(lang, "legendFair")}</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-red-500" /> {t(lang, "legendOver")}</span>
+          <div className="mx-auto w-full max-w-xs pt-3">
+            <div className="h-2.5 rounded-sm border border-border" style={{ background: SENSITIVITY_LEGEND_GRADIENT }} />
+            <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+              <span>{t(lang, "legendOver")}</span>
+              <span>{t(lang, "legendFair")}</span>
+              <span>{t(lang, "legendUnder")}</span>
+            </div>
           </div>
           <div className="text-[10px] text-muted-foreground text-center mt-2">
             {tc(lang, "sensNote", currency).replace("{p}", formatNumber(inputs.currentPrice, 2))}

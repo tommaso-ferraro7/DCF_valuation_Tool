@@ -227,14 +227,3 @@ export const generateSensitivityGrid = (i: DCFInputs): SensitivityCell[][] => {
     })
   );
 };
-
-export const getSensitivityColor = (diff: number | null): string => {
-  if (diff === null) return "bg-muted text-muted-foreground";
-  if (diff > 30) return "bg-green-700 text-white";
-  if (diff > 15) return "bg-green-600 text-white";
-  if (diff > 5) return "bg-green-500 text-white";
-  if (diff >= -5) return "bg-zinc-500 text-white";
-  if (diff >= -15) return "bg-red-400 text-white";
-  if (diff >= -30) return "bg-red-500 text-white";
-  return "bg-red-700 text-white";
-};
