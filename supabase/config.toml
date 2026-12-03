@@ -1,4 +1,4 @@
-project_id = "lryxqkzrnaqhmeylypwn"
+project_id = "rvjpxkxpjahuzlltoeqj"
 
 [functions.fetch-live-data]
 verify_jwt = false

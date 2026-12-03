@@ -56,7 +56,6 @@
 10. Messaggi di risultato non disponibile: tradurre nelle tre lingue e spiegare il motivo.
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 17. FCF base negativo: oggi la crescita costante fa crescere le perdite e Gordon dà un valore terminale negativo. Avviso nell'interfaccia quando baseFCF <= 0; soluzione vera nel modulo FCFF (punto 9) con flussi anno per anno.
-18. Valuta: il PDF e alcune etichette usano "€" fisso anche per titoli in USD (visto su Anthropic). Usare inputs.currency ovunque, PDF compreso.
 19. Debito netto dai dati live: su Anthropic risulta 134,986 M. Verificare nell'edge function quali campi Yahoo compongono net_debt e in che unità.
 20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
@@ -87,6 +86,7 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 - Tests: Vitest with jsdom, globals on, setup in `src/test/setup.ts` (jest-dom + `matchMedia` stub). Test files match `src/**/*.{test,spec}.{ts,tsx}`. Unit tests for the DCF engine are in `src/lib/dcf.test.ts` (expected values computed independently, with the calculation in comments).
 - npm is the only package manager (`package-lock.json`); bun lockfiles were removed.
 - `.env` is not tracked: copy `.env.example` to `.env` and fill in the values locally. On Vercel, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set for Production and Preview (verified 2026-12-02).
+- **Edge function deploy is manual:** pushing to GitHub or deploying on Vercel does NOT update it. From the repo root: `supabase functions deploy fetch-live-data --project-ref rvjpxkxpjahuzlltoeqj --no-verify-jwt --use-api` (Supabase project "DCF valuation tool", the one in `VITE_SUPABASE_URL`; CLI already logged in). It changes the function used by the live CV site immediately, so only additive changes, and only with OK. Check afterwards with `supabase functions list --project-ref rvjpxkxpjahuzlltoeqj` (v5 = 2026-12-03, adds `financial_currency`). The old Lovable project `lryxqkzrnaqhmeylypwn` is not accessible (403).
 - Path alias `@/` → `src/`.
 
 ### Architecture
@@ -106,13 +106,13 @@ npx tsc --noEmit -p tsconfig.app.json       # real type-check of src/
 
 **Live data flow:**
 1. `InputSection` calls `supabase.functions.invoke("fetch-live-data", { body: { ticker } })`.
-2. The Deno edge function `supabase/functions/fetch-live-data/index.ts` does Yahoo's cookie + crumb handshake (fc.yahoo.com, then getcrumb, then quoteSummary). It returns snake_case fields with values in millions (`free_cash_flow`, `net_debt`, `shares_outstanding`, `beta`, `currency`, `industry`, etc.).
+2. The Deno edge function `supabase/functions/fetch-live-data/index.ts` does Yahoo's cookie + crumb handshake (fc.yahoo.com, then getcrumb, then quoteSummary). It returns snake_case fields with values in millions (`free_cash_flow`, `net_debt`, `shares_outstanding`, `beta`, `currency` = price currency, `financial_currency` = statements currency, `industry`, etc.).
 3. The client merges those fields into `inputs`, and `mapYahooIndustry` (`src/lib/industryMapper.ts`) buckets Yahoo's industry string into `INDUSTRY_KEYS` by keyword match. Rule order matters; the fallback is "Industrials".
 4. JWT verification is disabled for this function in `supabase/config.toml`.
 
 Supabase client config comes from `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env`. `src/integrations/supabase/types.ts` is the generated DB types file.
 
-**Currency:** `inputs.currency` (set by live fetch) drives symbols through `src/lib/formatters.ts` (`formatCurrency`, `formatMillions`, ...). Some i18n labels still hardcode "€".
+**Currency:** `inputs.currency` (set by live fetch) is the single source for symbols: `src/lib/formatters.ts` requires it, i18n labels use a `{cur}` placeholder filled by `tc(lang, key, currency)`, and the PDF shows the ISO code. `src/lib/currency.ts` converts minor-unit quotes (GBp, ZAc, ILA → price / 100) and warns when `inputs.financialCurrency` differs from the price currency (no FX conversion).
 
 **Export:** `src/lib/pdfExport.ts` builds the PDF report (jsPDF + autotable) and the clipboard text export from `inputs` + `result`.
 
