@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bar, BarChart, CartesianGrid, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
+import { Bar, BarChart, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { Info } from "lucide-react";
 import type { DCFInputs, DCFResult } from "@/lib/dcf";
 import { generateSensitivityGrid, getSensitivityColor } from "@/lib/dcf";
 import { formatBillions, formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
 import { t, tc, type Lang } from "@/lib/i18n";
 import { noResultMessage } from "@/lib/noResult";
+import { waterfallRows, type WaterfallRow } from "@/lib/waterfall";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -49,20 +50,7 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
     [result]
   );
   const grid = useMemo(() => generateSensitivityGrid(inputs), [inputs]);
-  type WFRow = { name: string; start: number; value: number; kind: "year" | "tv" | "ev" };
-  const waterfall = useMemo<WFRow[]>(() => {
-    if (!result) return [];
-    let cum = 0;
-    const arr: WFRow[] = result.rows.map((r) => {
-      const start = cum;
-      cum += r.pvFCF;
-      return { name: `Y${r.year}`, start, value: r.pvFCF, kind: "year" };
-    });
-    arr.push({ name: "TV", start: cum, value: result.pvTerminalValue, kind: "tv" });
-    cum += result.pvTerminalValue;
-    arr.push({ name: "EV", start: 0, value: cum, kind: "ev" });
-    return arr;
-  }, [result]);
+  const waterfall = useMemo(() => (result ? waterfallRows(result) : []), [result]);
 
   if (!result) {
     return (
@@ -193,16 +181,16 @@ export const ChartsSection = ({ inputs, result, lang }: Props) => {
               <YAxis tick={TICK} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => formatBillions(v, 1, currency)} />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                formatter={(v: number, name: string) => name === "start" ? null : formatBillions(v, 2, currency)}
+                // Bars are [low, high] ranges: the tooltip shows the signed step instead.
+                formatter={(_v: unknown, _name: string, item: { payload?: WaterfallRow }) =>
+                  [formatBillions(item.payload?.value, 2, currency), "PV"]}
                 cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
               />
-              <Bar dataKey="start" stackId="a" fill="transparent" />
-              <Bar dataKey="value" stackId="a" radius={[2, 2, 0, 0]}>
+              <Bar dataKey="range" radius={[2, 2, 0, 0]}>
                 {waterfall.map((d, i) => (
                   <Cell key={i} fill={d.kind === "tv" ? "hsl(var(--chart-4))" : d.kind === "ev" ? "hsl(var(--chart-1))" : "hsl(var(--chart-2))"} />
                 ))}
               </Bar>
-              <Legend wrapperStyle={{ fontSize: 11, fontFamily: "var(--font-mono)" }} />
             </ComposedChart>
           </ResponsiveContainer>
         </CardContent>
