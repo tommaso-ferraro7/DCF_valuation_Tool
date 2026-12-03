@@ -17,12 +17,15 @@ const full: LiveData = {
   total_debt: 1000,
   net_debt: 600,
   beta: 1.2,
+  total_revenue: 2000,
+  operating_margin: 12.5,
+  da_pct_revenue: 4,
 };
 
 describe("applyLiveData", () => {
-  it("takes every field from a complete response and lists nothing as missing", () => {
+  it("takes every field from a complete response and lists only the D&A estimate to check", () => {
     const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, full);
-    expect(missing).toEqual([]);
+    expect(missing).toEqual(["daEstimated"]);
     expect(inputs).toMatchObject({
       companyName: "Example Corp",
       currentPrice: 50,
@@ -41,7 +44,7 @@ describe("applyLiveData", () => {
   it("never keeps the previous company's values when beta and FCF are missing (ANT case)", () => {
     const { beta: _b, free_cash_flow: _f, ...rest } = full;
     const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, rest);
-    expect(missing).toEqual(["baseFCF", "beta"]);
+    expect(missing).toEqual(["baseFCF", "beta", "daEstimated"]);
     expect(inputs.baseFCF).toBe(MISSING_PLACEHOLDERS.baseFCF); // 0, not 6,200
     expect(inputs.beta).toBe(MISSING_PLACEHOLDERS.beta); // 1, not 1.1
     expect(inputs.baseFCF).toBe(0);
@@ -51,7 +54,7 @@ describe("applyLiveData", () => {
   it("sets missing price and shares to 0, so no valuation is computed", () => {
     const { current_price: _p, shares_outstanding: _s, ...rest } = full;
     const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, rest);
-    expect(missing).toEqual(["currentPrice", "sharesOutstanding"]);
+    expect(missing).toEqual(["currentPrice", "sharesOutstanding", "daEstimated"]);
     expect(inputs.currentPrice).toBe(0);
     expect(inputs.sharesOutstanding).toBe(0);
     expect(calculateDCF(inputs)).toBeNull();
@@ -62,14 +65,14 @@ describe("applyLiveData", () => {
   it("sets missing net debt to 0 and lists it", () => {
     const { net_debt: _n, ...rest } = full;
     const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, rest);
-    expect(missing).toEqual(["netDebt"]);
+    expect(missing).toEqual(["netDebt", "daEstimated"]);
     expect(inputs.netDebt).toBe(0); // not 8,500
   });
 
   it("lists missing gross debt and leaves the equity weight at the 70% default", () => {
     const { total_debt: _d, ...rest } = full;
     const { inputs, missing } = applyLiveData({ ...DEFAULT_INPUTS, equityWeight: 55 }, rest);
-    expect(missing).toEqual(["totalDebt"]);
+    expect(missing).toEqual(["daEstimated", "totalDebt"]);
     expect(inputs.equityWeight).toBe(70);
   });
 
@@ -94,7 +97,7 @@ describe("applyLiveData", () => {
     const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, data);
     expect(inputs.currentPrice).toBe(25);
     expect(inputs.currency).toBe("GBP");
-    expect(missing).toEqual(["beta"]);
+    expect(missing).toEqual(["beta", "daEstimated"]);
     // E = 25 × 100 = 2,500; D = 1,000; 2,500 / 3,500 = 0.714285... -> 71.4%
     expect(inputs.equityWeight).toBe(71.4);
   });
@@ -102,7 +105,7 @@ describe("applyLiveData", () => {
   it("treats non-numeric values as missing", () => {
     const data = { ...full, beta: null, free_cash_flow: Number.NaN } as unknown as LiveData;
     const { missing } = applyLiveData(DEFAULT_INPUTS, data);
-    expect(missing).toEqual(["baseFCF", "beta"]);
+    expect(missing).toEqual(["baseFCF", "beta", "daEstimated"]);
   });
 });
 
@@ -186,5 +189,53 @@ describe("rounding of fetched values", () => {
     expect(roundTo(2.5, 0)).toBe(3);
     expect(roundTo(-2.5, 0)).toBe(-3);
     expect(Object.is(roundTo(-0.04, 1), 0)).toBe(true);
+  });
+});
+
+// Operating (FCFF) inputs from the fetch. Made-up numbers, not real company data.
+describe("operating inputs from the fetch", () => {
+  it("fills revenue, both EBIT margins and D&A, rounded, and marks D&A as an estimate", () => {
+    const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, {
+      ...full,
+      total_revenue: 105658.376192, // -> 105,658.4 (0.1 M)
+      operating_margin: 12.3456, // -> 12.35 (2 decimals); Y5 = Y1
+      da_pct_revenue: 4.00000000000001, // float noise from 0.165 − 0.125 -> 4
+    });
+    expect(inputs.baseRevenue).toBe(105658.4);
+    expect(inputs.ebitMarginStart).toBe(12.35);
+    expect(inputs.ebitMarginEnd).toBe(12.35);
+    expect(inputs.daPctRevenue).toBe(4);
+    expect(missing).toEqual(["daEstimated"]);
+  });
+
+  it("never keeps the previous company's operating values when they are missing", () => {
+    const { total_revenue: _r, operating_margin: _m, da_pct_revenue: _d, ...rest } = full;
+    // DEFAULT_INPUTS (previous company): revenue 78,000, margins 12 -> 14, D&A 4
+    const { inputs, missing } = applyLiveData(DEFAULT_INPUTS, rest);
+    expect(inputs.baseRevenue).toBe(0);
+    expect(inputs.ebitMarginStart).toBe(0);
+    expect(inputs.ebitMarginEnd).toBe(0);
+    expect(inputs.daPctRevenue).toBe(0);
+    expect(missing).toEqual(["baseRevenue", "ebitMargin", "daPctRevenue"]);
+    // Revenue 0 blocks the FCFF calculation until it is entered by hand.
+    expect(calculateDCF({ ...inputs, valuationMode: "fcff" })).toBeNull();
+  });
+
+  it("removes the margin, revenue and D&A entries when those inputs are edited", () => {
+    const m: MissingField[] = ["baseRevenue", "ebitMargin", "daPctRevenue", "daEstimated"];
+    expect(withoutEdited(m, "ebitMarginEnd")).toEqual(["baseRevenue", "daPctRevenue", "daEstimated"]);
+    expect(withoutEdited(m, "baseRevenue")).toEqual(["ebitMargin", "daPctRevenue", "daEstimated"]);
+    expect(withoutEdited(m, "daPctRevenue")).toEqual(["baseRevenue", "ebitMargin"]);
+  });
+
+  it("shows the operating notices only in FCFF mode", () => {
+    const m: MissingField[] = ["beta", "baseRevenue", "daEstimated"];
+    const simple = missingNotices("en", m, "USD");
+    expect(simple.map((n) => n.key)).toEqual(["placeholders"]);
+    expect(simple[0].text).toBe("Not received from Yahoo: Beta (β). Placeholder values were used (0, beta 1.0): enter the real ones manually.");
+    const fcff = missingNotices("en", m, "USD", true);
+    expect(fcff.map((n) => n.key)).toEqual(["placeholders", "daEstimated"]);
+    expect(fcff[0].text).toContain("Beta (β), Base-Year Revenue ($M)");
+    expect(fcff[1].text).toBe("D&A (% of revenue) is an estimate from Yahoo: EBITDA margin − EBIT margin, last 12 months. Verify it.");
   });
 });

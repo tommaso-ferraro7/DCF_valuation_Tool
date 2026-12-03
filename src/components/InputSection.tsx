@@ -213,7 +213,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
               </div>
             )}
             {fetchError === null &&
-              missingNotices(lang, missingFields, inputs.currency).map((n) =>
+              missingNotices(lang, missingFields, inputs.currency, fcffMode).map((n) =>
                 n.level === "danger" ? (
                   <div key={n.key} className="rounded-sm border border-destructive bg-destructive/10 px-3 py-2 flex items-center gap-2 text-destructive">
                     <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0" />

@@ -17,10 +17,22 @@ export interface LiveData {
   total_debt?: number;
   net_debt?: number;
   beta?: number;
+  total_revenue?: number; // trailing 12 months
+  operating_margin?: number; // percent, trailing 12 months
+  da_pct_revenue?: number; // percent, estimated by the edge function (EBITDA margin − EBIT margin)
 }
 
-/** Inputs that a fetch should fill but did not receive (keys of DCFInputs, plus gross debt). */
-export type MissingField = "currentPrice" | "currency" | "sharesOutstanding" | "baseFCF" | "netDebt" | "beta" | "totalDebt";
+/**
+ * Fields to check after a fetch: inputs that should have been filled but were not received
+ * (keys of DCFInputs, plus gross debt and the EBIT margin pair), and "daEstimated" when the
+ * D&A share was received, because it is an estimate.
+ */
+export type MissingField =
+  | "currentPrice" | "currency" | "sharesOutstanding" | "baseFCF" | "netDebt" | "beta" | "totalDebt"
+  | "baseRevenue" | "ebitMargin" | "daPctRevenue" | "daEstimated";
+
+// Fields used only by the operating (FCFF) model: their notices are shown only in that mode.
+const FCFF_FIELDS: MissingField[] = ["baseRevenue", "ebitMargin", "daPctRevenue", "daEstimated"];
 
 // Placeholders used when a field is missing: never the value of the previously loaded company.
 // Price and shares = 0 block the calculation until they are entered by hand.
@@ -31,7 +43,12 @@ export const MISSING_PLACEHOLDERS = {
   baseFCF: 0,
   netDebt: 0,
   beta: 1,
+  baseRevenue: 0,
+  daPctRevenue: 0,
 } as const;
+
+// The EBIT margin has two inputs (Y1 and Y5): both get this placeholder.
+export const MISSING_EBIT_MARGIN = 0;
 
 const num = (v: unknown): number | undefined =>
   typeof v === "number" && Number.isFinite(v) ? v : undefined;
@@ -45,7 +62,7 @@ const str = (v: unknown): string | undefined =>
  * Prices keep 4 decimals below 1. The price is rounded in its quoted unit, before the
  * conversion from pence/cents, so a GBp price keeps 2 decimals of pence.
  */
-export const LIVE_DECIMALS = { price: 2, smallPrice: 4, shares: 3, amount: 1, beta: 2 } as const;
+export const LIVE_DECIMALS = { price: 2, smallPrice: 4, shares: 3, amount: 1, beta: 2, percent: 2 } as const;
 
 /** Round to a number of decimals, halves away from zero; never returns -0. */
 export const roundTo = (v: number, decimals: number): number => {
@@ -93,6 +110,16 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
   const netDebt = pick("netDebt", roundOpt(num(data.net_debt), LIVE_DECIMALS.amount));
   const beta = pick("beta", roundOpt(num(data.beta), LIVE_DECIMALS.beta));
 
+  // Operating (FCFF) inputs. The Y5 margin starts equal to Y1: never the previous company's value.
+  const baseRevenue = pick("baseRevenue", roundOpt(num(data.total_revenue), LIVE_DECIMALS.amount));
+  let ebitMargin = roundOpt(num(data.operating_margin), LIVE_DECIMALS.percent);
+  if (ebitMargin === undefined) {
+    missing.push("ebitMargin");
+    ebitMargin = MISSING_EBIT_MARGIN;
+  }
+  const daPctRevenue = pick("daPctRevenue", roundOpt(num(data.da_pct_revenue), LIVE_DECIMALS.percent));
+  if (!missing.includes("daPctRevenue")) missing.push("daEstimated");
+
   const totalDebt = num(data.total_debt);
   if (totalDebt === undefined) missing.push("totalDebt");
 
@@ -119,6 +146,10 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
       netDebt,
       beta,
       equityWeight: marketWeight ?? DEFAULT_INPUTS.equityWeight,
+      baseRevenue,
+      ebitMarginStart: ebitMargin,
+      ebitMarginEnd: ebitMargin,
+      daPctRevenue,
     },
     missing,
   };
@@ -130,23 +161,28 @@ export const applyLiveData = (inputs: DCFInputs, data: LiveData): { inputs: DCFI
  * The currency has no input on the page, so it can only leave the list with a new fetch.
  */
 export const withoutEdited = (missing: MissingField[], edited: keyof DCFInputs): MissingField[] => {
-  const cleared: MissingField | null =
-    edited === "equityWeight" ? "totalDebt"
-    : (Object.prototype.hasOwnProperty.call(MISSING_PLACEHOLDERS, edited) ? (edited as MissingField) : null);
-  return cleared && missing.includes(cleared) ? missing.filter((f) => f !== cleared) : missing;
+  const cleared: MissingField[] =
+    edited === "equityWeight" ? ["totalDebt"]
+    : edited === "ebitMarginStart" || edited === "ebitMarginEnd" ? ["ebitMargin"]
+    : edited === "daPctRevenue" ? ["daPctRevenue", "daEstimated"]
+    : (Object.prototype.hasOwnProperty.call(MISSING_PLACEHOLDERS, edited) ? [edited as MissingField] : []);
+  return cleared.some((f) => missing.includes(f)) ? missing.filter((f) => !cleared.includes(f)) : missing;
 };
 
 // Fields that got a placeholder value and are shown together in one list.
 type PlaceholderField = keyof typeof MISSING_PLACEHOLDERS;
-const LISTED: { field: Exclude<PlaceholderField, "netDebt">; label: string }[] = [
+const LISTED: { field: Exclude<PlaceholderField, "netDebt"> | "ebitMargin"; label: string }[] = [
   { field: "currentPrice", label: "currentPrice" },
   { field: "sharesOutstanding", label: "sharesOutstanding" },
   { field: "baseFCF", label: "baseFCF" },
   { field: "beta", label: "beta" },
+  { field: "baseRevenue", label: "baseRevenue" },
+  { field: "ebitMargin", label: "ebitMargin" },
+  { field: "daPctRevenue", label: "daPct" },
 ];
 
 export interface MissingNotice {
-  key: "netDebt" | "placeholders" | "currency" | "totalDebt";
+  key: "netDebt" | "placeholders" | "currency" | "totalDebt" | "daEstimated";
   level: "danger" | "warning";
   text: string;
 }
@@ -155,8 +191,10 @@ export interface MissingNotice {
  * Messages for the missing fields, in display order. Net debt has its own red notice
  * (a placeholder of 0 overstates the value per share); the currency, which gets no
  * placeholder, has its own text, so the placeholder list is shown only when it is not empty.
+ * Operating-model fields (revenue, EBIT margin, D&A) are listed only in FCFF mode.
  */
-export const missingNotices = (lang: Lang, missing: MissingField[], currency: string): MissingNotice[] => {
+export const missingNotices = (lang: Lang, all: MissingField[], currency: string, fcffMode = false): MissingNotice[] => {
+  const missing = fcffMode ? all : all.filter((f) => !FCFF_FIELDS.includes(f));
   const out: MissingNotice[] = [];
   if (missing.includes("netDebt")) out.push({ key: "netDebt", level: "danger", text: t(lang, "missingNetDebt") });
   const listed = LISTED.filter((l) => missing.includes(l.field));
@@ -168,5 +206,6 @@ export const missingNotices = (lang: Lang, missing: MissingField[], currency: st
     out.push({ key: "currency", level: "warning", text: t(lang, "missingCurrency").replace("{code}", currency) });
   }
   if (missing.includes("totalDebt")) out.push({ key: "totalDebt", level: "warning", text: t(lang, "missingTotalDebt") });
+  if (missing.includes("daEstimated")) out.push({ key: "daEstimated", level: "warning", text: t(lang, "estimatedDa") });
   return out;
 };
