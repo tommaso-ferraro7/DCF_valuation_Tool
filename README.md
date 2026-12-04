@@ -149,6 +149,7 @@ Live data needs a Supabase project with the `fetch-live-data` edge function depl
 ## Live data and limitations
 
 - **Unofficial data source.** Live data comes from Yahoo Finance endpoints that are not an official API: they can change or stop working without notice, and figures are not checked against filings.
+- **Public endpoint.** The live-data endpoint is public by design: the publishable key is visible in the browser; no rate limiting, acceptable for a demo.
 - **No currency conversion.** When statements and price are in different currencies, the app warns but does not convert.
 - **Default risk-free rate 2.5%**, meant for the euro: replace it with the 10-year government bond yield of the cash-flow currency (the app warns otherwise).
 - **Taxes:** applied only to positive EBIT, with no loss carry-forward.
