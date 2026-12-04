@@ -45,7 +45,7 @@
 - Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-04 (punto 8 README, sito senza .env, fascia WACC; push di tutti e due). Ultimo commit di codice: d3cbc3d. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
 - Chiusi: punti 1–13, 15, 17, 18, 19, 22, 24, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
 - Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (195 test, anche client Supabase e parse.ts dell'edge function).
-- 2026-12-04: senza .env il sito si apre (client.ts createSupabase = null), interruttore Live spento e bloccato con messaggio in 3 lingue: provato con build senza variabili e Chrome headless (solo pagina Input). "Typical range" del WACC 6%–10% (era 8%–12%). README in inglese con formule, esempio C1, limiti, Roadmap (DDM, cambio valute) e 3 screenshot in docs/screenshots/ (default, FCFF, prezzo 240).
+- 2026-12-04: senza .env il sito si apre (client.ts createSupabase = null), interruttore Live spento e bloccato con messaggio in 3 lingue: provato con build senza variabili e Chrome headless (solo pagina Input). "Typical range" del WACC 6%–10% (era 8%–12%). README in inglese con formule, esempio C1, limiti, Roadmap (DDM, cambio valute) e 3 screenshot in docs/screenshots/ (default, FCFF, prezzo 240). Vercel verificato da lei il 2026-12-04: il sito mostra 6%–10%.
 - Prossimo: da scegliere tra 14, 20, 21, 23, 25.
 
 ## IN SOSPESO (uno alla volta)
