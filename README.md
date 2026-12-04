@@ -13,7 +13,7 @@ A browser-based discounted cash flow (DCF) tool: value a listed company from man
 |---|---|---|
 | ![Inputs](docs/screenshots/inputs.png) | ![Results](docs/screenshots/results.png) | ![Charts](docs/screenshots/charts.png) |
 
-*Screenshots use the app's default inputs (illustrative figures, not real data) with the operating model (FCFF) turned on; in the charts the share price is set to 240.*
+*Screenshots use the app's default inputs (illustrative figures, not real data) with the operating model (FCFF) turned on and the share price set to 240.*
 
 ## What it does
 
