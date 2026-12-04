@@ -42,16 +42,13 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-03 (punti 26 e 28, settori; push di tutti e due). Ultimo commit di codice: 1f9f727. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
-- Chiusi: punti 1–7, 9–13, 15, 17, 18, 19, 22, 24, 26, 27, 28 (Fasi 1, 2 e 3 chiuse). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03, la v10 non è mai stata vista): codice identico al repo (download + diff), settore vuoto se Yahoo non manda né industry né sector.
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (193 test: dcf, formatters, i18n, currency, capitalStructure, waccWarnings, liveData, noResult, inputs, plausibility, waterfall, scenarioView, pdfExport, sensitivityColor, pvSplit, industryMapper, edge function parse.ts).
-- 2026-12-03: settore riconosciuto per parole intere (prima "ai" dentro Retail/Airlines/Railroads e "it service" dentro Credit Services davano Technology); ogni "REIT…" = Real Estate; Building Materials = Industrials; provati tutti i 156 nomi di Yahoo. Punto 26: settore mancante = "Industrials" nel menu + avviso giallo, sparisce scegliendolo a mano. Punto 28: avviso "banche e assicurazioni: FCFF e WACC non adatti, meglio DDM" in Input e Results quando il settore è Financial Services. Provato da lei in locale: JPM, V, DAL, AAPL, scelta a mano del settore.
-- Prossimo: da scegliere tra 20, 21, 23, 25 (README per ultimo).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-04 (punto 8 README, sito senza .env, fascia WACC; push di tutti e due). Ultimo commit di codice: d3cbc3d. CI GitHub Actions (.github/workflows/ci.yml): tsc, build, lint, test con Node 24 a ogni push e PR.
+- Chiusi: punti 1–13, 15, 17, 18, 19, 22, 24, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (195 test, anche client Supabase e parse.ts dell'edge function).
+- 2026-12-04: senza .env il sito si apre (client.ts createSupabase = null), interruttore Live spento e bloccato con messaggio in 3 lingue: provato con build senza variabili e Chrome headless (solo pagina Input). "Typical range" del WACC 6%–10% (era 8%–12%). README in inglese con formule, esempio C1, limiti, Roadmap (DDM, cambio valute) e 3 screenshot in docs/screenshots/ (default, FCFF, prezzo 240).
+- Prossimo: da scegliere tra 14, 20, 21, 23, 25.
 
 ## IN SOSPESO (uno alla volta)
-8. README completo: RIMANDATO, si fa per ultimo, dopo i miglioramenti al sito, insieme agli screenshot. In inglese. Struttura approvata:
-   1) Titolo + una riga, link al sito, badge essenziali. 2) Screenshot in docs/screenshots/ (li fa lei). 3) What it does: input manuali o live, WACC CAPM o manuale, EV/equity/valore per azione/upside (±5%), matrice 5×5, grafici, scenari, PDF e appunti, EN/DE/IT, tema chiaro/scuro, dati nel browser. 4) The model: FCF a 5 anni, mid-year (t − 0.5), Gordon scontato con lo stesso esponente, EV → equity → per azione, formula WACC con esempio 6.7725%, unità (milioni, percento), casi senza risultato. 5) Testing: test su dcf.ts + tsc/build/lint. 6) Getting started: Node 24, npm install, .env.example (solo nomi), npm run dev (verificare cosa funziona senza Supabase). 7) Architecture: file principali. 8) Live data & limitations: Yahoo non ufficiale, punti 17/18/19, non è consulenza finanziaria. 9) Roadmap: FCFF, messaggi tradotti. 10) Tech stack.
-   Già deciso: link https://dcf-valuation-tool-cdo4-tau.vercel.app; licenza MIT, "Tommaso Ferraro 2026"; sezione sui limiti sì; dati di default = "illustrative figures, not real data"; valori dei test = "computed independently of the app code".
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
