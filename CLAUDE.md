@@ -42,11 +42,11 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-04 (punto 25 CI; push di tutti e due). Ultimo commit di codice: d3cbc3d. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
-- Chiusi: punti 1–13, 15, 17, 18, 19, 22, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-04 (punto 23 chiuso senza codice: README e CLAUDE.md, commit e809128; prima punto 25 CI; push di tutti e due). Ultimo commit di codice: d3cbc3d. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
+- Chiusi: punti 1–13, 15, 17, 18, 19, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
 - Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (195 test, anche client Supabase e parse.ts dell'edge function).
 - 2026-12-04: senza .env il sito si apre (client.ts createSupabase = null), interruttore Live spento e bloccato con messaggio in 3 lingue: provato con build senza variabili e Chrome headless (solo pagina Input). "Typical range" del WACC 6%–10% (era 8%–12%). README in inglese con formule, esempio C1, limiti, Roadmap (DDM, cambio valute) e 3 screenshot in docs/screenshots/ (default, FCFF, prezzo 240). Vercel verificato da lei il 2026-12-04: il sito mostra 6%–10%.
-- Prossimo: da scegliere tra 14, 20, 21, 23.
+- Prossimo: da scegliere tra 14, 20, 21.
 
 ## IN SOSPESO (uno alla volta)
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
