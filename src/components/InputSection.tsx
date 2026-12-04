@@ -102,6 +102,9 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
     setFcffStale(false);
   };
   const fcffMode = inputs.valuationMode === "fcff";
+  // Without Supabase settings (.env) there is no live data: the app runs on manual inputs only.
+  const liveAvailable = supabase !== null;
+  const live = liveMode && liveAvailable;
 
   // Auto-recompute WACC when CAPM components change
   useEffect(() => {
@@ -141,7 +144,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   warnings.push(...sectorWarnings(lang, inputs.industry));
 
   const fetchTicker = async () => {
-    if (!ticker.trim()) return;
+    if (!supabase || !ticker.trim()) return;
     setFetching(true);
     setFetchError(null);
     setMissingFields([]);
@@ -174,21 +177,24 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
       <Card className="rounded-sm border-dashed">
         <CardContent className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
-            {liveMode ? (
+            {live ? (
               <Wifi strokeWidth={1.5} className="h-5 w-5 text-success" />
             ) : (
               <WifiOff strokeWidth={1.5} className="h-5 w-5 text-muted-foreground" />
             )}
             <div>
-              <div className="text-sm font-medium">{liveMode ? t(lang, "liveMode") : t(lang, "manualMode")}</div>
-              <div className="text-xs text-muted-foreground">{liveMode ? t(lang, "liveModeDesc") : t(lang, "manualModeDesc")}</div>
+              <div className="text-sm font-medium">{live ? t(lang, "liveMode") : t(lang, "manualMode")}</div>
+              <div className="text-xs text-muted-foreground">{live ? t(lang, "liveModeDesc") : t(lang, "manualModeDesc")}</div>
+              {!liveAvailable && (
+                <div className="text-xs text-amber-700 dark:text-amber-400 mt-1">{t(lang, "liveUnavailable")}</div>
+              )}
             </div>
           </div>
-          <Switch checked={liveMode} onCheckedChange={setLiveMode} />
+          <Switch checked={live} onCheckedChange={setLiveMode} disabled={!liveAvailable} />
         </CardContent>
       </Card>
 
-      {liveMode && (
+      {live && (
         <Card className="rounded-sm">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">

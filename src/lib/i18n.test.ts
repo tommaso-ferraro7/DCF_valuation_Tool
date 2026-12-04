@@ -37,7 +37,7 @@ describe("i18n currency labels", () => {
 
   // de and it start from a copy of en, so a key added only to en would silently show English.
   it("translates the newer messages in de and it", () => {
-    const keys = ["missingFields", "missingNetDebt", "missingTotalDebt", "missingCurrency", "copyFailed", "v_notMeaningful", "warnFcfNonPositive",
+    const keys = ["liveUnavailable", "missingFields", "missingNetDebt", "missingTotalDebt", "missingCurrency", "copyFailed", "v_notMeaningful", "warnFcfNonPositive",
       "noResult", "copiedToClipboard", "pdfExportFailed", "discountingMid", "discountingEnd", "sensNoValue",
       "fcffMode", "fcffModeOn", "fcffModeOff", "baseRevenue", "revenueGrowth", "ebitMargin", "daPct", "capexPct", "nwcPct",
       "fcffTaxHelp", "fcffTaxNote", "fcffPreview", "revenueShort", "fcffManualInputs", "errRevenue", "warnFcff5NonPositive",
