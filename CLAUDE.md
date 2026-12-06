@@ -42,15 +42,14 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-04 (punto 23 chiuso senza codice: README e CLAUDE.md, commit e809128; prima punto 25 CI; push di tutti e due). Ultimo commit di codice: d3cbc3d. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
-- Chiusi: punti 1–13, 15, 17, 18, 19, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (195 test, anche client Supabase e parse.ts dell'edge function).
-- 2026-12-04: senza .env il sito si apre (client.ts createSupabase = null), interruttore Live spento e bloccato con messaggio in 3 lingue: provato con build senza variabili e Chrome headless (solo pagina Input). "Typical range" del WACC 6%–10% (era 8%–12%). README in inglese con formule, esempio C1, limiti, Roadmap (DDM, cambio valute) e 3 screenshot in docs/screenshots/ (default, FCFF, prezzo 240). Vercel verificato da lei il 2026-12-04: il sito mostra 6%–10%.
-- Prossimo: da scegliere tra 14, 20, 21.
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-06 (punto 20 chiuso: avviso FCF yield, commit 664be73; push fatto). Ultimo commit di codice: 664be73. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
+- Chiusi: punti 1–13, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (204 test, anche client Supabase e parse.ts dell'edge function).
+- 2026-12-06: punto 20 chiuso. L'avviso "FCF sopra 100 Mld" (uguale per tutte le valute) è sostituito dal FCF yield = FCF / (prezzo × azioni): in FCFF usa il FCFF dell'anno 1, scatta sopra il 25% (VALIDATION.FCF_YIELD_HIGH, plausibility.ts fcfYieldWarnings) e non scatta con FCF o capitalizzazione ≤ 0 o con valute diverse. Test con AAPL dal sito (2,1%, niente avviso). Provato da lei in locale (80,6%, 52,9%, IT e DE). Non chiamare Yahoo dal Mac (429): i dati veri li dà lei dal sito.
+- Prossimo: da scegliere tra 14, 21.
 
 ## IN SOSPESO (uno alla volta)
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
-20. Soglia warnFCF (100.000 M) uguale per tutte le valute: con JPY scatta per quasi ogni grande azienda.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 
 ## Architettura, comandi e gotchas
