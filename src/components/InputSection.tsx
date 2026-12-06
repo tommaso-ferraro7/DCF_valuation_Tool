@@ -17,7 +17,7 @@ import { formatMillions, formatNumber, formatPercent } from "@/lib/formatters";
 import { currencyMismatchWarning } from "@/lib/currency";
 import { marketWeightWarning } from "@/lib/capitalStructure";
 import { waccWarnings } from "@/lib/waccWarnings";
-import { sectorWarnings } from "@/lib/plausibility";
+import { fcfYieldWarnings, sectorWarnings } from "@/lib/plausibility";
 import { blockingErrorKey } from "@/lib/noResult";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -131,9 +131,9 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   if (fcffMode) {
     if (inputs.baseRevenue > 0 && fcfPreview[4].fcf <= 0) warnings.push(t(lang, "warnFcff5NonPositive"));
   } else {
-    if (inputs.baseFCF > VALIDATION.FCF_HIGH) warnings.push(tc(lang, "warnFCF", inputs.currency));
     if (inputs.baseFCF <= 0) warnings.push(t(lang, "warnFcfNonPositive"));
   }
+  warnings.push(...fcfYieldWarnings(lang, inputs));
   const mismatch = currencyMismatchWarning(lang, inputs.currency, inputs.financialCurrency);
   if (mismatch) warnings.push(mismatch);
   if (inputs.useWaccDecomposition) {

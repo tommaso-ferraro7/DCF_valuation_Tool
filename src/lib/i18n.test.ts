@@ -24,7 +24,6 @@ describe("i18n currency labels", () => {
   it("handles codes without a symbol", () => {
     expect(tc("en", "currentPrice", "CHF")).toBe("Current Stock Price (CHF)");
     expect(tc("en", "netDebt", "CHF")).toBe("Net Debt (CHF M)");
-    expect(tc("en", "warnFCF", "CHF")).toBe("FCF above CHF 100B — please verify");
   });
 
   it("leaves no {cur} placeholder after substitution", () => {
@@ -44,7 +43,7 @@ describe("i18n currency labels", () => {
       "buildUp", "growthPct", "ebitMarginPct", "taxes", "plusDA", "tvShare", "impliedMultiple", "warnTvShareHigh", "warnTvShareOver100",
       "model", "modelSimple", "growthCol",
       "cardWACC", "waccAuto", "waccDecomposition", "themeLight", "themeDark", "legendPvFlows", "legendPvTv", "sensAxis", "pvShort",
-      "pvByYear", "pvSplitNA", "estimatedDa", "fcffTtmNote", "missingIndustry", "warnFinancialSector"];
+      "pvByYear", "pvSplitNA", "estimatedDa", "fcffTtmNote", "missingIndustry", "warnFinancialSector", "warnFcfYieldHigh"];
     for (const key of keys) {
       expect(DICT.en[key]).toBeDefined();
       for (const l of ["de", "it"] as const) {

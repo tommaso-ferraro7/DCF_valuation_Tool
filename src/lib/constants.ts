@@ -55,7 +55,7 @@ export const VALIDATION = {
   WACC_HIGH: 20,
   GROWTH_HIGH: 15,
   TGR_HIGH: 3,
-  FCF_HIGH: 100000,
+  FCF_YIELD_HIGH: 25, // % FCF yield = FCF (FCFF year 1) / (price × shares)
   SHARES_MIN: 0,
   PRICE_MIN: 0,
   BETA_MIN: 0.3,
