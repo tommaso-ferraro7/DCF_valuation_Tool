@@ -26,8 +26,10 @@ export const publicMessage = (err: unknown): string =>
   err instanceof PublicError ? err.message : GENERIC_ERROR;
 
 /**
- * The URL without its crumb query parameter, for the Supabase logs.
- * Keeps the other parameters and their order as written.
+ * The text without the crumb query parameter, for the Supabase logs. Works on a
+ * bare URL and on an error message that contains one ("…?a=1&crumb=x): reset"):
+ * the crumb value stops at &, #, a space or ")". Other parameters and the rest
+ * of the text are kept as written.
  */
-export const withoutCrumb = (url: string): string =>
-  url.replace(/([?&])crumb=[^&#]*(&|$)/g, (_m, sep: string, next: string) => (next ? sep : ""));
+export const withoutCrumb = (text: string): string =>
+  text.replace(/([?&])crumb=[^&#\s)]*(&?)/g, (_m, sep: string, next: string) => (next ? sep : ""));

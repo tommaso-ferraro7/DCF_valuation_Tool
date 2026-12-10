@@ -49,6 +49,12 @@ describe("withoutCrumb", () => {
     expect(withoutCrumb(`${base}?crumb=abc`)).toBe(base);
   });
 
+  it("removes the crumb from an error message and keeps the rest of the text", () => {
+    expect(withoutCrumb(`error sending request for url (${base}?modules=price&crumb=abc123): connection reset`)).toBe(
+      `error sending request for url (${base}?modules=price): connection reset`,
+    );
+  });
+
   it("leaves a URL without crumb unchanged", () => {
     expect(withoutCrumb(`${base}?modules=price`)).toBe(`${base}?modules=price`);
     expect(withoutCrumb(`${base}?mycrumb=1`)).toBe(`${base}?mycrumb=1`);

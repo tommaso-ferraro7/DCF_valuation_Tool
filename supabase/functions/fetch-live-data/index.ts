@@ -16,6 +16,7 @@ import {
   parseSearchSuggestions,
   type TickerSuggestion,
 } from "./parse.ts";
+import { PublicError, publicMessage, withoutCrumb, yahooHttpError } from "./errors.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,7 +65,7 @@ async function getYahooCrumb(): Promise<{ cookie: string; crumb: string }> {
   const cookie = extractCookieHeader(cookieRes.headers);
 
   if (!cookie) {
-    throw new Error("Failed to obtain Yahoo Finance session cookie");
+    throw new PublicError("Failed to obtain Yahoo Finance session cookie");
   }
 
   // ── Step 2: crumb ───────────────────────────────────────────────────────
@@ -75,11 +76,11 @@ async function getYahooCrumb(): Promise<{ cookie: string; crumb: string }> {
     },
   );
   if (!crumbRes.ok) {
-    throw new Error(`Crumb fetch failed: HTTP ${crumbRes.status}`);
+    throw new PublicError(`Crumb fetch failed: HTTP ${crumbRes.status}`);
   }
   const crumb = (await crumbRes.text()).trim();
   if (!crumb || crumb.toLowerCase().includes("unauthorized")) {
-    throw new Error("Received invalid crumb from Yahoo Finance");
+    throw new PublicError("Received invalid crumb from Yahoo Finance");
   }
 
   return { cookie, crumb };
@@ -87,10 +88,13 @@ async function getYahooCrumb(): Promise<{ cookie: string; crumb: string }> {
 
 /**
  * Authenticated fetch against Yahoo Finance APIs.
+ * An HTTP error is logged with the URL (crumb removed) and thrown as a short
+ * PublicError with the code only: the URL never reaches the browser.
  */
 async function yahooFetch(
   url: string,
   cookie: string,
+  ticker: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
     headers: {
@@ -99,7 +103,10 @@ async function yahooFetch(
       Cookie: cookie,
     },
   });
-  if (!res.ok) throw new Error(`Yahoo HTTP ${res.status} for ${url}`);
+  if (!res.ok) {
+    console.error("[fetch-live-data] Yahoo HTTP", res.status, withoutCrumb(url));
+    throw yahooHttpError(res.status, ticker);
+  }
   return await res.json() as Record<string, unknown>;
 }
 
@@ -164,22 +171,23 @@ Deno.serve(async (req) => {
     const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodedTicker}?interval=1d&range=5d&crumb=${encodedCrumb}`;
 
     const [qsJson, chartJson] = await Promise.allSettled([
-      yahooFetch(qsUrl, cookie),
-      yahooFetch(chartUrl, cookie),
+      yahooFetch(qsUrl, cookie, ticker),
+      yahooFetch(chartUrl, cookie, ticker),
     ]);
 
     // quoteSummary is essential
     if (qsJson.status === "rejected") {
       // HTTP 404 = ticker not found: answer with search suggestions.
-      // Other failures (429, network) are thrown as before, without a search.
-      if (String(qsJson.reason).includes("Yahoo HTTP 404")) {
+      // Other failures (429, network) go to the catch below, without a search.
+      const reason = qsJson.reason;
+      if (reason instanceof PublicError && reason.status === 404) {
         return jsonResponse({
           success: false,
-          error: `quoteSummary fetch failed: ${qsJson.reason}`,
+          error: reason.message, // e.g. "Yahoo returned 404 for APPL"
           suggestions: await searchSuggestions(ticker),
         });
       }
-      throw new Error(`quoteSummary fetch failed: ${qsJson.reason}`);
+      throw reason;
     }
 
     const qs      = qsJson.value as { quoteSummary?: { result?: unknown[] } };
@@ -205,8 +213,10 @@ Deno.serve(async (req) => {
 
     return jsonResponse(output);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("[fetch-live-data]", message);
-    return jsonResponse({ success: false, error: message });
+    // Full detail only in the Supabase logs (a network error may carry the URL):
+    // the browser gets a PublicError's short text or a generic one.
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("[fetch-live-data]", withoutCrumb(detail));
+    return jsonResponse({ success: false, error: publicMessage(err) });
   }
 });
