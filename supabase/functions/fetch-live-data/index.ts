@@ -10,7 +10,12 @@
  * Without this the API returns an empty result set → "No data for X".
  */
 
-import { type FetchResult, parseQuoteSummary } from "./parse.ts";
+import {
+  type FetchResult,
+  parseQuoteSummary,
+  parseSearchSuggestions,
+  type TickerSuggestion,
+} from "./parse.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,6 +103,26 @@ async function yahooFetch(
   return await res.json() as Record<string, unknown>;
 }
 
+/**
+ * Up to 2 stocks that Yahoo's search finds for a ticker that was not found
+ * (e.g. "APPL" → AAPL, APP). Called only in that case. Any failure gives no
+ * suggestions, never an error: the "not found" answer is what matters.
+ */
+async function searchSuggestions(ticker: string): Promise<TickerSuggestion[]> {
+  try {
+    const url =
+      `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(ticker)}` +
+      `&quotesCount=6&newsCount=0&listsCount=0`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+    });
+    if (!res.ok) return [];
+    return parseSearchSuggestions(await res.json(), ticker);
+  } catch {
+    return [];
+  }
+}
+
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
@@ -145,6 +170,15 @@ Deno.serve(async (req) => {
 
     // quoteSummary is essential
     if (qsJson.status === "rejected") {
+      // HTTP 404 = ticker not found: answer with search suggestions.
+      // Other failures (429, network) are thrown as before, without a search.
+      if (String(qsJson.reason).includes("Yahoo HTTP 404")) {
+        return jsonResponse({
+          success: false,
+          error: `quoteSummary fetch failed: ${qsJson.reason}`,
+          suggestions: await searchSuggestions(ticker),
+        });
+      }
       throw new Error(`quoteSummary fetch failed: ${qsJson.reason}`);
     }
 
@@ -158,6 +192,7 @@ Deno.serve(async (req) => {
           `No data found for "${ticker}". ` +
           `Check that the ticker is correct (e.g. SAP.DE for European stocks) ` +
           `and try again.`,
+        suggestions: await searchSuggestions(ticker),
       });
     }
 
