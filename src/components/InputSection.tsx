@@ -89,6 +89,8 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   const [fetching, setFetching] = useState(false);
   const [lastFetched, setLastFetched] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  // Up to 2 stocks suggested by the edge function when the ticker was not found.
+  const [suggestions, setSuggestions] = useState<{ symbol: string; name: string; exchange?: string }[]>([]);
   // Fields the last fetch did not receive. Shown only on this page, not saved.
   const [missingFields, setMissingFields] = useState<MissingField[]>([]);
   const [howOpen, setHowOpen] = useState(false);
@@ -143,26 +145,38 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
   warnings.push(...waccWarnings(lang, inputs));
   warnings.push(...sectorWarnings(lang, inputs.industry));
 
-  const fetchTicker = async () => {
-    if (!supabase || !ticker.trim()) return;
+  // symbol: a clicked suggestion; otherwise the ticker typed in the box.
+  const fetchTicker = async (symbol?: string) => {
+    const sym = (symbol ?? ticker).trim().toUpperCase();
+    if (!supabase || !sym) return;
     setFetching(true);
     setFetchError(null);
+    setSuggestions([]);
     setMissingFields([]);
     setFcffStale(false);
     try {
       const { data, error } = await supabase.functions.invoke("fetch-live-data", {
-        body: { ticker: ticker.trim().toUpperCase() },
+        body: { ticker: sym },
       });
       if (error) throw error;
       // The technical detail (from Supabase or Yahoo, in English) is shown under the translated message.
-      if (!data?.success) throw new Error(data?.error || "");
+      if (!data?.success) {
+        const list: unknown[] = Array.isArray(data?.suggestions) ? data.suggestions : [];
+        setSuggestions(
+          list
+            .filter((s): s is { symbol: string; name: string; exchange?: string } =>
+              typeof (s as { symbol?: unknown })?.symbol === "string" && typeof (s as { name?: unknown })?.name === "string")
+            .slice(0, 2),
+        );
+        throw new Error(data?.error || "");
+      }
       const { inputs: next, missing } = applyLiveData(inputs, data);
       setInputs(next);
       setMissingFields(missing);
       setTtmFetched(ttmReceived(missing));
       setFcffStale(true);
-      setLastFetched(ticker.trim().toUpperCase());
-      toast.success(`${t(lang, "fetchedFor")} ${ticker.trim().toUpperCase()}`);
+      setLastFetched(sym);
+      toast.success(`${t(lang, "fetchedFor")} ${sym}`);
     } catch (e) {
       setFetchError(e instanceof Error ? e.message : "");
       toast.error(t(lang, "fetchError"));
@@ -209,7 +223,7 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
                 placeholder="AAPL"
                 className="rounded-sm font-mono-fin uppercase"
               />
-              <Button onClick={fetchTicker} disabled={fetching || !ticker.trim()} className="rounded-sm">
+              <Button onClick={() => fetchTicker()} disabled={fetching || !ticker.trim()} className="rounded-sm">
                 <Search strokeWidth={1.5} className="h-4 w-4 mr-1.5" />
                 {t(lang, "fetch")}
               </Button>
@@ -221,6 +235,30 @@ export const InputSection = ({ inputs, setInputs, lang, liveMode, setLiveMode, o
               <div className="text-xs text-destructive">
                 {t(lang, "fetchError")}
                 {fetchError && <div className="text-[10px] opacity-80 font-mono-fin mt-0.5">{fetchError}</div>}
+              </div>
+            )}
+            {fetchError !== null && suggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-muted-foreground">{t(lang, "didYouMean")}</span>
+                {suggestions.map((s) => (
+                  <Button
+                    key={s.symbol}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-sm h-auto py-1"
+                    disabled={fetching}
+                    onClick={() => {
+                      setTicker(s.symbol);
+                      fetchTicker(s.symbol);
+                    }}
+                  >
+                    <span className="font-mono-fin font-medium">{s.symbol}</span>
+                    <span className="ml-1.5 text-muted-foreground">
+                      {s.name}
+                      {s.exchange ? ` · ${s.exchange}` : ""}
+                    </span>
+                  </Button>
+                ))}
               </div>
             )}
             {fetchError === null &&
