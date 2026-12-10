@@ -51,6 +51,7 @@
 ## IN SOSPESO (uno alla volta)
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
+29. Errori di battitura nei ticker (es. MSTF → MSFT): Yahoo non li corregge; possibile elenco locale dei ticker più comuni con correzione nel browser, senza chiamate in più.
 
 ## Architettura, comandi e gotchas
 
