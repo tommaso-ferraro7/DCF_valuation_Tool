@@ -42,11 +42,11 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-06 (punto 20 chiuso: avviso FCF yield, commit 664be73; push fatto). Ultimo commit di codice: 664be73. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
-- Chiusi: punti 1–13, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v11 (2026-12-03): codice identico al repo. Licenza MIT (LICENSE).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (204 test, anche client Supabase e parse.ts dell'edge function).
-- 2026-12-06: punto 20 chiuso. L'avviso "FCF sopra 100 Mld" (uguale per tutte le valute) è sostituito dal FCF yield = FCF / (prezzo × azioni): in FCFF usa il FCFF dell'anno 1, scatta sopra il 25% (VALIDATION.FCF_YIELD_HIGH, plausibility.ts fcfYieldWarnings) e non scatta con FCF o capitalizzazione ≤ 0 o con valute diverse. Test con AAPL dal sito (2,1%, niente avviso). Provato da lei in locale (80,6%, 52,9%, IT e DE). Non chiamare Yahoo dal Mac (429): i dati veri li dà lei dal sito.
-- Prossimo: da scegliere tra 14, 21.
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-10 (suggerimenti per ticker sbagliato; push fatto). Ultimo commit di codice: e477159. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
+- Chiusi: punti 1–13, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v13 (2026-12-10, con i suggerimenti): codice identico al repo. Licenza MIT (LICENSE).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (213 test, anche client Supabase e parse.ts dell'edge function).
+- 2026-12-10: suggerimenti per ticker sbagliato. Se Yahoo non trova il ticker (risponde 404, visto dal vivo), la funzione chiede v1/finance/search (OK suo, solo in quel caso) e manda fino a 2 azioni (EQUITY) con simbolo, nome e borsa, nell'ordine di Yahoo; nel sito "Forse cercavi:" con pulsanti che caricano il ticker. Le lettere scambiate (MSTF) spesso non danno suggerimenti (punto 29). Provato da lei in locale (APPL, siemens, MSTF, AAPL, IT). Non chiamare Yahoo dal Mac (429).
+- Prossimo: da scegliere tra 14, 21, 29.
 
 ## IN SOSPESO (uno alla volta)
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
