@@ -42,17 +42,17 @@
 - "vai" = sì a tutte le proposte che hai appena elencato (non vale come OK a cambiare file).
 
 ## STATO (aggiornare con "passo!", massimo 6 righe)
-- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-10 (suggerimenti per ticker sbagliato; push fatto). Ultimo commit di codice: e477159. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
-- Chiusi: punti 1–13, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v13 (2026-12-10, con i suggerimenti): codice identico al repo. Licenza MIT (LICENSE).
-- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (213 test, anche client Supabase e parse.ts dell'edge function).
+- Branch: miglioramenti-dcf, unito in main con --ff-only il 2026-12-10 (punto 30 chiuso: errori senza indirizzo Yahoo; push fatto). Ultimo commit di codice: cd856fc. CI GitHub Actions (.github/workflows/ci.yml, commit 5195712): tsc, build, lint, test con Node 24, poi deno check di index.ts dell'edge function (setup-deno v2, Deno v2.x), a ogni push e PR; checkout e setup-node v7 (Node 24, avviso Node 20 sparito). Deno non installato sul Mac: deno check gira solo in CI.
+- Chiusi: punti 1–13, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 30 (Fasi 1, 2 e 3 chiuse, README fatto). Solo npm, Node 24 come Vercel. .env fuori da git. Edge function v15 (2026-12-10, suggerimenti ed errori sicuri; v14 mai vista): codice identico al repo. Licenza MIT (LICENSE).
+- Verifiche: tsc ✅, build ✅, lint ✅ (0 errori, 3 avvisi react-refresh), npm test ✅ (221 test, anche client Supabase, parse.ts ed errors.ts dell'edge function).
 - 2026-12-10: suggerimenti per ticker sbagliato. Se Yahoo non trova il ticker (risponde 404, visto dal vivo), la funzione chiede v1/finance/search (OK suo, solo in quel caso) e manda fino a 2 azioni (EQUITY) con simbolo, nome e borsa, nell'ordine di Yahoo; nel sito "Forse cercavi:" con pulsanti che caricano il ticker. Le lettere scambiate (MSTF) spesso non danno suggerimenti (punto 29). Provato da lei in locale (APPL, siemens, MSTF, AAPL, IT). Non chiamare Yahoo dal Mac (429).
+- 2026-12-10: punto 30 chiuso. Al browser arriva solo un testo breve (errors.ts PublicError, es. "Yahoo returned 404 for APPL") o "Unexpected error while fetching data"; mai indirizzi, cookie o crumb. Nei log di Supabase l'indirizzo va senza crumb (withoutCrumb). Provato da lei in locale (APPL, AAPL, IT). Non provati: errore di rete, 429 vero, righe nei log.
 - Prossimo: da scegliere tra 14, 21, 29.
 
 ## IN SOSPESO (uno alla volta)
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 29. Errori di battitura nei ticker (es. MSTF → MSFT): Yahoo non li corregge; possibile elenco locale dei ticker più comuni con correzione nel browser, senza chiamate in più.
-30. Dettaglio dell'errore di caricamento: mostra l'indirizzo completo di Yahoo con il codice di sessione (crumb=…), es. per un ticker non trovato (404). Possibile messaggio più corto senza indirizzo (index.ts).
 
 ## Architettura, comandi e gotchas
 
