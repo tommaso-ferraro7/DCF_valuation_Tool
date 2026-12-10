@@ -24,7 +24,17 @@ export interface FetchResult {
   total_revenue?: number;      // millions, financialData.totalRevenue (trailing 12 months), statements currency
   operating_margin?: number;   // percent (12 = 12%), financialData.operatingMargins (trailing 12 months)
   da_pct_revenue?: number;     // percent, ESTIMATE: (ebitdaMargins − operatingMargins) × 100
+  suggestions?: TickerSuggestion[]; // only when the ticker was not found: up to MAX_SUGGESTIONS stocks
 }
+
+/** A stock suggested by Yahoo's search when the typed ticker was not found. */
+export interface TickerSuggestion {
+  symbol: string;    // e.g. "SIE.DE"
+  name: string;      // longname, else the cleaned shortname
+  exchange?: string; // exchDisp, the readable exchange name (e.g. "XETRA")
+}
+
+export const MAX_SUGGESTIONS = 2;
 
 type Obj = Record<string, unknown>;
 
@@ -132,4 +142,37 @@ export const parseQuoteSummary = (
     operating_margin:   toPercent(num(finData.operatingMargins)),
     da_pct_revenue:     daPctFrom(finData),
   };
+};
+
+/**
+ * Yahoo pads some shortnames and adds a share-class letter at the end
+ * ("SIEMENS AG                    N"): drop a 1–2 character tail after a run of
+ * spaces, then collapse the remaining spaces.
+ */
+export const cleanShortName = (v: string): string =>
+  v.replace(/\s{2,}\S{1,2}$/, "").replace(/\s+/g, " ").trim();
+
+/**
+ * Suggestions from Yahoo's v1/finance/search response: only stocks
+ * (quoteType "EQUITY"), in Yahoo's order, at most `max`. The typed ticker
+ * itself is skipped (it was just not found, so suggesting it would not help).
+ */
+export const parseSearchSuggestions = (
+  json: unknown,
+  typed: string,
+  max = MAX_SUGGESTIONS,
+): TickerSuggestion[] => {
+  const quotes = (json as { quotes?: unknown })?.quotes;
+  if (!Array.isArray(quotes)) return [];
+  const out: TickerSuggestion[] = [];
+  for (const q of quotes as Obj[]) {
+    if (out.length >= max) break;
+    if (q?.quoteType !== "EQUITY") continue;
+    const symbol = text(q.symbol)?.trim();
+    if (!symbol || symbol.toUpperCase() === typed.toUpperCase()) continue;
+    const short = text(q.shortname);
+    const name = text(q.longname)?.trim() ?? (short ? cleanShortName(short) : symbol);
+    out.push({ symbol, name, exchange: text(q.exchDisp)?.trim() });
+  }
+  return out;
 };
