@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { daPctFrom, netDebtFrom, num, parseQuoteSummary } from "./parse";
+import { cleanShortName, daPctFrom, netDebtFrom, num, parseQuoteSummary, parseSearchSuggestions } from "./parse";
 
 // All numbers below are made up. Yahoo sends amounts in currency units;
 // the function returns them in millions.
@@ -136,5 +136,91 @@ describe("parseQuoteSummary", () => {
     expect(r.current_price).toBe(12.5);
     expect(r.company_name).toBe("EXM");
     expect(r.net_debt).toBeUndefined();
+  });
+});
+
+// Trimmed copies of real Yahoo v1/finance/search responses (seen on 2026-12-10,
+// fetched from the Supabase edge network, not from a local machine). Only the fields
+// the parser reads are kept, plus quoteType so non-stocks can be filtered out.
+const searchAPPL = {
+  count: 7,
+  quotes: [
+    { symbol: "AAPL", quoteType: "EQUITY", shortname: "Apple Inc.", longname: "Apple Inc.", exchange: "NMS", exchDisp: "NASDAQ" },
+    { symbol: "APP", quoteType: "EQUITY", shortname: "Applovin Corporation", longname: "AppLovin Corporation", exchange: "NMS", exchDisp: "NASDAQ" },
+    { symbol: "APLD", quoteType: "EQUITY", shortname: "Applied Digital Corporation", longname: "Applied Digital Corporation", exchange: "NMS", exchDisp: "NASDAQ" },
+    { symbol: "SAAPL=F", quoteType: "FUTURE", shortname: "Apple Inc Stock Futures,Dec-202", longname: "Apple Inc Single Stock futures", exchange: "CME", exchDisp: "Chicago Mercantile Exchange" },
+  ],
+};
+const searchSiemens = {
+  count: 6,
+  quotes: [
+    { symbol: "ENR.DE", quoteType: "EQUITY", shortname: "Siemens Energy AG             N", longname: "Siemens Energy AG", exchange: "GER", exchDisp: "XETRA" },
+    { symbol: "SIE.DE", quoteType: "EQUITY", shortname: "SIEMENS AG                    N", longname: "Siemens Aktiengesellschaft", exchange: "GER", exchDisp: "XETRA" },
+    { symbol: "SIEGY", quoteType: "EQUITY", shortname: "Siemens AG", longname: "Siemens Aktiengesellschaft", exchange: "PNK", exchDisp: "OTC Markets" },
+  ],
+};
+const searchMSTF = {
+  count: 1,
+  quotes: [
+    { symbol: "MSTFX", quoteType: "MUTUALFUND", shortname: "Morningstar International Equit", longname: "Morningstar International Equity", exchange: "NAS", exchDisp: "NASDAQ" },
+  ],
+};
+
+describe("parseSearchSuggestions", () => {
+  it("APPL: suggests AAPL and APP, in Yahoo's order", () => {
+    expect(parseSearchSuggestions(searchAPPL, "APPL")).toEqual([
+      { symbol: "AAPL", name: "Apple Inc.", exchange: "NASDAQ" },
+      { symbol: "APP", name: "AppLovin Corporation", exchange: "NASDAQ" },
+    ]);
+  });
+
+  it("siemens: suggests ENR.DE and SIE.DE with longname and exchDisp", () => {
+    expect(parseSearchSuggestions(searchSiemens, "SIEMENS")).toEqual([
+      { symbol: "ENR.DE", name: "Siemens Energy AG", exchange: "XETRA" },
+      { symbol: "SIE.DE", name: "Siemens Aktiengesellschaft", exchange: "XETRA" },
+    ]);
+  });
+
+  it("MSTF: only a mutual fund (MSTFX), so no suggestion", () => {
+    expect(parseSearchSuggestions(searchMSTF, "MSTF")).toEqual([]);
+  });
+
+  it("skips non-stocks before counting the limit", () => {
+    const futureFirst = { quotes: [searchAPPL.quotes[3], ...searchAPPL.quotes.slice(0, 2)] };
+    expect(parseSearchSuggestions(futureFirst, "APPL").map((s) => s.symbol)).toEqual(["AAPL", "APP"]);
+  });
+
+  it("skips the typed ticker itself", () => {
+    expect(parseSearchSuggestions(searchAPPL, "aapl").map((s) => s.symbol)).toEqual(["APP", "APLD"]);
+  });
+
+  it("uses the cleaned shortname when longname is missing, else the symbol", () => {
+    const noLong = { quotes: [
+      { symbol: "SIE.DE", quoteType: "EQUITY", shortname: "SIEMENS AG                    N", exchDisp: "XETRA" },
+      { symbol: "XYZ", quoteType: "EQUITY" },
+    ] };
+    expect(parseSearchSuggestions(noLong, "SIEMNS")).toEqual([
+      { symbol: "SIE.DE", name: "SIEMENS AG", exchange: "XETRA" },
+      { symbol: "XYZ", name: "XYZ", exchange: undefined },
+    ]);
+  });
+
+  it("returns no suggestion for a missing or malformed response", () => {
+    expect(parseSearchSuggestions(undefined, "X")).toEqual([]);
+    expect(parseSearchSuggestions({}, "X")).toEqual([]);
+    expect(parseSearchSuggestions({ quotes: "none" }, "X")).toEqual([]);
+    expect(parseSearchSuggestions({ quotes: [{ quoteType: "EQUITY" }] }, "X")).toEqual([]);
+  });
+});
+
+describe("cleanShortName", () => {
+  it("drops the padded share-class letter and extra spaces", () => {
+    expect(cleanShortName("SIEMENS AG                    N")).toBe("SIEMENS AG");
+    expect(cleanShortName("ASML Holding N.V.             A")).toBe("ASML Holding N.V.");
+  });
+
+  it("leaves a normal name unchanged", () => {
+    expect(cleanShortName("Apple Inc.")).toBe("Apple Inc.");
+    expect(cleanShortName("Applied Digital Corporation")).toBe("Applied Digital Corporation");
   });
 });
