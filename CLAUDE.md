@@ -52,6 +52,7 @@
 14. Vulnerabilità npm audit: jspdf + jspdf-autotable fatti. Restano 8: react-router e strumenti di sviluppo (vite, vitest e dipendenze), rimandati.
 21. ADR: rapporto tra quota americana e azione vera, sharesOutstanding potrebbe non corrispondere al prezzo.
 29. Errori di battitura nei ticker (es. MSTF → MSFT): Yahoo non li corregge; possibile elenco locale dei ticker più comuni con correzione nel browser, senza chiamate in più.
+30. Dettaglio dell'errore di caricamento: mostra l'indirizzo completo di Yahoo con il codice di sessione (crumb=…), es. per un ticker non trovato (404). Possibile messaggio più corto senza indirizzo (index.ts).
 
 ## Architettura, comandi e gotchas
 
